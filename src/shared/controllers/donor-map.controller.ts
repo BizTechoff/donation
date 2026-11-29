@@ -126,6 +126,8 @@ export interface DonorExportData {
   lastDonationDate: Date | null;
   lastDonationAmount: number;
   lastDonationCurrencySymbol: string;
+  lastDonationIsPartner: boolean;
+  lastDonationReason: string;
 }
 
 export class DonorMapController {
@@ -1014,10 +1016,21 @@ export class DonorMapController {
            CASE WHEN dat."name" = 'בית' THEN 0 ELSE 1 END`
       ),
       sqlDb.execute(
-        `SELECT DISTINCT ON ("donorId") "donorId", "donationDate", "amount", "currencyId"
-         FROM "donations"
-         WHERE "donorId" IN (${inLiteral}) AND "donationDate" IS NOT NULL
-         ORDER BY "donorId", "donationDate" DESC`
+        // "תרומה אחרונה" - אותו כלל כמו במסך (loadDonorsMapDataByIds):
+        // ללא התחייבויות, כולל תרומות שהתורם שותף בהן, עם סיבת התרומה.
+        `SELECT DISTINCT ON (x."donorId") x."donorId", x."donationDate", x."amount", x."currencyId", x."reason", x."isPartner"
+         FROM (
+           SELECT "donorId", "donationDate", "amount", "currencyId", "reason", false AS "isPartner"
+           FROM "donations"
+           WHERE "donorId" IN (${inLiteral}) AND "donationType" != 'commitment' AND "donationDate" IS NOT NULL
+           UNION ALL
+           SELECT p.id AS "donorId", d."donationDate", d."amount", d."currencyId", d."reason", true AS "isPartner"
+           FROM "donations" d
+           CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(d."partnerIds"::jsonb, '[]'::jsonb)) AS p(id)
+           WHERE p.id IN (${inLiteral}) AND d."donorId" != p.id
+             AND d."donationType" != 'commitment' AND d."donationDate" IS NOT NULL
+         ) x
+         ORDER BY x."donorId", x."donationDate" DESC, x."isPartner"`
       )
     ]);
 
@@ -1087,7 +1100,9 @@ export class DonorMapController {
         } : null,
         lastDonationDate: d?.donationDate ? new Date(d.donationDate) : null,
         lastDonationAmount: d?.amount ? Number(d.amount) : 0,
-        lastDonationCurrencySymbol: CURRENCY_SYMBOLS[d?.currencyId] || '₪'
+        lastDonationCurrencySymbol: CURRENCY_SYMBOLS[d?.currencyId] || '₪',
+        lastDonationIsPartner: d?.isPartner === true,
+        lastDonationReason: d?.reason || ''
       };
     });
   }

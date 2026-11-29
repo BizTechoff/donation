@@ -531,6 +531,19 @@ export class DonorListComponent implements OnInit, OnDestroy {
     ];
   }
 
+  // "תרומה אחרונה" להדפסה ולייצוא - מקום אחד, כמו במסך:
+  // תאריך עברי (סכום - שותף) - סיבה
+  private formatLastDonationForExport(data?: DonorExportData): string {
+    if (!data?.lastDonationDate) return '-';
+    let display = this.hebrewDateService.convertGregorianToHebrew(new Date(data.lastDonationDate)).formatted;
+    if (data.lastDonationAmount > 0) {
+      const partner = data.lastDonationIsPartner ? ' - שותף' : '';
+      display += ` (${data.lastDonationCurrencySymbol || '₪'}${data.lastDonationAmount.toLocaleString('he-IL')}${partner})`;
+    }
+    if (data.lastDonationReason) display += ` - ${data.lastDonationReason}`;
+    return display;
+  }
+
   async onPrint() {
     await this.busy.doWhileShowingBusy(async () => {
       try {
@@ -554,19 +567,7 @@ export class DonorListComponent implements OnInit, OnDestroy {
         // Prepare data for print
         const printData = allDonors.map(donor => {
           const data = dataMap.get(donor.id);
-          const lastDonationDate = data?.lastDonationDate;
-          const lastDonationAmount = data?.lastDonationAmount || 0;
-          const lastDonationCurrencySymbol = data?.lastDonationCurrencySymbol || '₪';
-
-          // Format last donation: Hebrew date + amount with currency
-          let lastDonationDisplay = '-';
-          if (lastDonationDate) {
-            const hebrewDate = this.hebrewDateService.convertGregorianToHebrew(new Date(lastDonationDate));
-            lastDonationDisplay = hebrewDate.formatted;
-            if (lastDonationAmount > 0) {
-              lastDonationDisplay += ` (${lastDonationCurrencySymbol}${lastDonationAmount.toLocaleString('he-IL')})`;
-            }
-          }
+          const lastDonationDisplay = this.formatLastDonationForExport(data);
 
           return {
             fullName: donor.lastAndFirstName || donor.fullName || '',
@@ -649,19 +650,7 @@ export class DonorListComponent implements OnInit, OnDestroy {
         const exportData = allDonors.map(donor => {
           const data = dataMap.get(donor.id);
           const place = data?.place ?? null;
-          const lastDonationDate = data?.lastDonationDate;
-          const lastDonationAmount = data?.lastDonationAmount || 0;
-          const lastDonationCurrencySymbol = data?.lastDonationCurrencySymbol || '₪';
-
-          // Format last donation: Hebrew date + amount with currency
-          let lastDonationDisplay = '-';
-          if (lastDonationDate) {
-            const hebrewDate = this.hebrewDateService.convertGregorianToHebrew(new Date(lastDonationDate));
-            lastDonationDisplay = hebrewDate.formatted;
-            if (lastDonationAmount > 0) {
-              lastDonationDisplay += ` (${lastDonationCurrencySymbol}${lastDonationAmount.toLocaleString('he-IL')})`;
-            }
-          }
+          const lastDonationDisplay = this.formatLastDonationForExport(data);
 
           return {
             donor,

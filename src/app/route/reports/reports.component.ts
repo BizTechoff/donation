@@ -28,6 +28,7 @@ import { ReportService } from '../../services/report.service';
 import { UIToolsService } from '../../common/UIToolsService';
 import { buildFileName } from '../../../shared/utils/file-name-utils';
 import { dateRangeLabel } from '../../../shared/utils/filter-label-utils';
+import { notesWithCampaign } from '../../../shared/utils/donation-utils';
 import { Payment } from '../../../shared/entity';
 import { entityChanges } from '../../common/entity-changes';
 
@@ -449,6 +450,11 @@ export class ReportsComponent implements OnInit, OnDestroy {
 
   getCurrencySymbol(currencyId: string): string {
     return this.currencyTypes[currencyId]?.symbol
+  }
+
+  // הערת שורת פירוט - סיבה + קמפיין, מקום אחד למסך, הדפסה וייצוא
+  detailNote(donation: { reason?: string; campaignName?: string }): string {
+    return notesWithCampaign(donation.reason || '', donation.campaignName)
   }
 
   formatCurrencyWithSymbol(amount: number, currency: string): string {
@@ -1475,7 +1481,8 @@ export class ReportsComponent implements OnInit, OnDestroy {
               // Donation detail in the year column
               const dateStr = donation.hebrewDateFormatted || (donation.date ? new Date(donation.date).toLocaleDateString('he-IL') : '');
               const amountStr = this.formatCurrencyWithSymbol(donation.amount, donation.currency);
-              const reasonStr = donation.reason ? ` - ${donation.reason}` : '';
+              const note = this.detailNote(donation).replace(/\n/g, ' ');
+              const reasonStr = note ? ` - ${note}` : '';
               detailRow.push(`  ${dateStr}: ${amountStr}${reasonStr}`);
               // Empty cells for remaining years
               for (let i = yearIndex + 1; i < fullReportResponse.hebrewYears.length; i++) {
@@ -3173,7 +3180,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
                   <span class="detail-date">${d.hebrewDateFormatted || new Date(d.date).toLocaleDateString('he-IL')}</span>
                   <span class="detail-amount ${amountClass}">${amountHtml}</span>
                 </span>
-                ${d.reason ? `<span class="detail-reason">${d.reason}</span>` : ''}
+                ${this.detailNote(d) ? `<span class="detail-reason" style="white-space: pre-line">${this.detailNote(d)}</span>` : ''}
               </div>`;
             }).join('')}
           </td>`;

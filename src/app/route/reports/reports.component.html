@@ -600,7 +600,7 @@
                           <ng-container *ngIf="donation.donationType !== 'commitment' && donation.donationType !== 'partner' && !donation.isStandingOrder && !donation.isUnlimitedStandingOrder">{{formatCurrencyWithSymbol(donation.amount, donation.currency)}}</ng-container>
                         </span>
                       </span>
-                      <span class="detail-reason" *ngIf="donation.reason">{{donation.reason}}</span>
+                      <span class="detail-reason" style="white-space: pre-line" *ngIf="detailNote(donation)">{{detailNote(donation)}}</span>
                     </div>
                     <div *ngIf="getDonationsForYear(row.donations, year).length === 0" class="no-donations">-</div>
                   </div>
