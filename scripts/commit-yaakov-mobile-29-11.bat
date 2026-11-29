@@ -11,7 +11,7 @@ git add -- src\app\mobile\quick-donation\steps\donor-select-step\donor-select-st
 git commit -F scripts\msg-yaakov-4-recent.txt
 if errorlevel 1 goto fail
 
-git add -- src\shared\utils\file-limits.ts src\shared\controllers\file.controller.ts src\app\common\file-utils.ts src\app\components\file-upload\file-upload.component.ts src\app\mobile\quick-donation\steps\photo-capture-step\photo-capture-step.component.html src\app\mobile\quick-donation\steps\photo-capture-step\photo-capture-step.component.scss src\app\mobile\quick-donation\steps\photo-capture-step\photo-capture-step.component.ts scripts\msg-yaakov-5-file.txt
+git add -- src\app\routes\modals\donation-details-modal\donation-details-modal.component.html src\app\routes\modals\certificate-details-modal\certificate-details-modal.component.html src\shared\utils\file-limits.ts src\shared\controllers\file.controller.ts src\app\common\file-utils.ts src\app\components\file-upload\file-upload.component.ts src\app\mobile\quick-donation\steps\photo-capture-step\photo-capture-step.component.html src\app\mobile\quick-donation\steps\photo-capture-step\photo-capture-step.component.scss src\app\mobile\quick-donation\steps\photo-capture-step\photo-capture-step.component.ts scripts\msg-yaakov-5-file.txt
 git commit -F scripts\msg-yaakov-5-file.txt
 if errorlevel 1 goto fail
 
