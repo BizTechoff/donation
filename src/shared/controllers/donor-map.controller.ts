@@ -130,6 +130,17 @@ export interface DonorExportData {
   lastDonationReason: string;
 }
 
+/** שורת "תרומה אחרונה" מ-lastDonationsFor */
+interface LastDonationRow {
+  donorId: string;
+  donationId: string;
+  donationDate: Date;
+  amount: number;
+  currencyId: string;
+  reason: string | null;
+  isPartner: boolean;
+}
+
 export class DonorMapController {
 
   static DEFAULT_HIGH_DONOR_AMOUNT = 1500
@@ -550,7 +561,7 @@ export class DonorMapController {
     timeStart('Load donations');
     // טען תרומות - גם כתורם ראשי וגם כשותף
     // בנפרד: תרומות רגילות והתחייבויות
-    const [donationsAsPrimary, donationsAsPartner, commitments] = await Promise.all([
+    const [donationsAsPrimary, donationsAsPartner, commitments, lastDonationMap] = await Promise.all([
       // תרומות שהתורם הוא הראשי (לא כולל התחייבויות)
       donationRepo.find({
         where: {
@@ -586,7 +597,9 @@ export class DonorMapController {
           donorId: { $in: donorIdsList },
           donationType: 'commitment'
         }
-      })
+      }),
+      // "תרומה אחרונה" - הכלל האחד (lastDonationsFor)
+      DonorMapController.lastDonationsFor(donorIdsList)
     ]);
     timeEnd('Load donations');
     console.log(`Loaded ${donationsAsPrimary.length} primary donations, ${donationsAsPartner.length} partner donations, ${commitments.length} commitments`);
@@ -694,7 +707,7 @@ export class DonorMapController {
       }
 
       // עדכון תרומה אחרונה
-      if (!stats.lastDonation.date || (donation.donationDate && new Date(donation.donationDate) > new Date(stats.lastDonation.date))) {
+      if (lastDonationMap.get(donorId)?.donationId === donation.id) {
         const donationIsStandingOrder = isStandingOrder(donation);
         const donationIsUnlimitedStandingOrder = donationIsStandingOrder && donation.unlimitedPayments;
 
@@ -735,7 +748,7 @@ export class DonorMapController {
       stats.partnerCount++;
 
       // עדכון תרומה אחרונה (אם השותפות יותר חדשה)
-      if (!stats.lastDonation.date || (donation.donationDate && new Date(donation.donationDate) > new Date(stats.lastDonation.date))) {
+      if (lastDonationMap.get(donorId)?.donationId === donation.id) {
         const donationIsStandingOrder = isStandingOrder(donation);
         const donationIsUnlimitedStandingOrder = donationIsStandingOrder && donation.unlimitedPayments;
 
@@ -981,7 +994,7 @@ export class DonorMapController {
     const sqlDb = remult.dataProvider as SqlDatabase;
     const inLiteral = DonorMapController.buildInLiteral(donorIds);
 
-    const [contactRows, placeRows, donationRows] = await Promise.all([
+    const [contactRows, placeRows, donationMap] = await Promise.all([
       sqlDb.execute(
         // Load ALL active contacts (not just isPrimary) so we can extract:
         // - primary phone (first or isPrimary)
@@ -1015,23 +1028,7 @@ export class DonorMapController {
            CASE WHEN dp."isPrimary" = true THEN 0 ELSE 1 END,
            CASE WHEN dat."name" = 'בית' THEN 0 ELSE 1 END`
       ),
-      sqlDb.execute(
-        // "תרומה אחרונה" - אותו כלל כמו במסך (loadDonorsMapDataByIds):
-        // ללא התחייבויות, כולל תרומות שהתורם שותף בהן, עם סיבת התרומה.
-        `SELECT DISTINCT ON (x."donorId") x."donorId", x."donationDate", x."amount", x."currencyId", x."reason", x."isPartner"
-         FROM (
-           SELECT "donorId", "donationDate", "amount", "currencyId", "reason", false AS "isPartner"
-           FROM "donations"
-           WHERE "donorId" IN (${inLiteral}) AND "donationType" != 'commitment' AND "donationDate" IS NOT NULL
-           UNION ALL
-           SELECT p.id AS "donorId", d."donationDate", d."amount", d."currencyId", d."reason", true AS "isPartner"
-           FROM "donations" d
-           CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(d."partnerIds"::jsonb, '[]'::jsonb)) AS p(id)
-           WHERE p.id IN (${inLiteral}) AND d."donorId" != p.id
-             AND d."donationType" != 'commitment' AND d."donationDate" IS NOT NULL
-         ) x
-         ORDER BY x."donorId", x."donationDate" DESC, x."isPartner"`
-      )
+      DonorMapController.lastDonationsFor(donorIds)
     ]);
 
     const emailMap = new Map<string, string>();
@@ -1046,10 +1043,9 @@ export class DonorMapController {
     for (const r of placeRows.rows as any[])
       placeMap.set(r.donorId, r);
 
-    const CURRENCY_SYMBOLS: Record<string, string> = { ILS: '₪', USD: '$', EUR: '€', GBP: '£' };
-    const donationMap = new Map<string, any>();
-    for (const r of donationRows.rows as any[])
-      donationMap.set(r.donorId, r);
+    // סמלי המטבע - מאותו מקור כמו המסך (PayerService), לא רשימה מקומית
+    const { PayerService } = await import('../../app/services/payer.service');
+    const currencyTypes = await new PayerService().getCurrencyTypesRecord();
 
     // Build a Place instance from raw SQL row so we can reuse the entity's
     // getDisplayAddress() formatting (UK/US/CA/AU specific layout, country
@@ -1100,11 +1096,40 @@ export class DonorMapController {
         } : null,
         lastDonationDate: d?.donationDate ? new Date(d.donationDate) : null,
         lastDonationAmount: d?.amount ? Number(d.amount) : 0,
-        lastDonationCurrencySymbol: CURRENCY_SYMBOLS[d?.currencyId] || '₪',
+        lastDonationCurrencySymbol: (d ? currencyTypes[d.currencyId]?.symbol : undefined) || '₪',
         lastDonationIsPartner: d?.isPartner === true,
         lastDonationReason: d?.reason || ''
       };
     });
+  }
+
+  /**
+   * "תרומה אחרונה" של כל תורם - הכלל במקום אחד, למסך (loadDonorsMapDataByIds)
+   * ולהדפסה/ייצוא (loadDonorsForExport): ללא התחייבויות, כולל תרומות שהתורם
+   * שותף בהן, רק תרומות עם תאריך. בשוויון תאריכים - תרומה ראשית לפני שותפות.
+   */
+  private static async lastDonationsFor(donorIds: string[]): Promise<Map<string, LastDonationRow>> {
+    const map = new Map<string, LastDonationRow>();
+    if (!donorIds?.length) return map;
+    const sqlDb = remult.dataProvider as SqlDatabase;
+    const inLiteral = DonorMapController.buildInLiteral(donorIds);
+    const { rows } = await sqlDb.execute(
+      `SELECT DISTINCT ON (x."donorId") x."donorId", x."donationId", x."donationDate", x."amount", x."currencyId", x."reason", x."isPartner"
+       FROM (
+         SELECT "donorId", "id" AS "donationId", "donationDate", "amount", "currencyId", "reason", false AS "isPartner"
+         FROM "donations"
+         WHERE "donorId" IN (${inLiteral}) AND "donationType" != 'commitment' AND "donationDate" IS NOT NULL
+         UNION ALL
+         SELECT p.id AS "donorId", d."id" AS "donationId", d."donationDate", d."amount", d."currencyId", d."reason", true AS "isPartner"
+         FROM "donations" d
+         CROSS JOIN LATERAL jsonb_array_elements_text(COALESCE(d."partnerIds"::jsonb, '[]'::jsonb)) AS p(id)
+         WHERE p.id IN (${inLiteral}) AND d."donorId" != p.id
+           AND d."donationType" != 'commitment' AND d."donationDate" IS NOT NULL
+       ) x
+       ORDER BY x."donorId", x."donationDate" DESC, x."isPartner"`
+    );
+    for (const r of rows as any[]) map.set(r.donorId, r as LastDonationRow);
+    return map;
   }
 
   private static buildInLiteral(ids: string[]): string {
