@@ -71,6 +71,7 @@ export class AppComponent implements OnInit {
           ok: async () => {
             remult.user = await signIn.signIn()
             if(remult.user){
+              await this.userSettings.load()
               // on a phone go straight to the mobile view, replacing the entry -
               // the desktop screen never enters the history, so Back from the
               // first mobile screen closes the app instead of opening desktop

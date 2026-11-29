@@ -1,3 +1,4 @@
+import { UserSettingsService } from './services/user-settings.service'
 import { APP_INITIALIZER, LOCALE_ID, NgModule } from '@angular/core'
 import { BrowserModule } from '@angular/platform-browser'
 import { CommonModule, registerLocaleData } from '@angular/common'
@@ -287,7 +288,7 @@ import { A11yModule } from "@angular/cdk/a11y";
     UIToolsService,
     AdminGuard,
     HebrewDateService,
-    { provide: APP_INITIALIZER, useFactory: initApp, multi: true },
+    { provide: APP_INITIALIZER, useFactory: initApp, deps: [UserSettingsService], multi: true },
     { provide: LOCALE_ID, useValue: 'he' },
     // שלב ג׳ 9.4 - כל כתיבה מודיעה על עצמה, והרשימות מתרעננות (common/entity-changes)
     { provide: HTTP_INTERCEPTORS, useClass: EntityWriteInterceptor, multi: true }
@@ -299,9 +300,12 @@ export class AppModule {}
 // Register Hebrew locale
 registerLocaleData(localeHe, 'he')
 
-export function initApp() {
+export function initApp(userSettings: UserSettingsService) {
   const loadCurrentUserBeforeAppStarts = async () => {
     await remult.initUser()
+    // user.settings is not in the session - load it so every screen finds its
+    // saved preferences on remult.user after a page refresh
+    try { await userSettings.load() } catch (err) { console.error('Failed to load user settings:', err) }
   }
   return loadCurrentUserBeforeAppStarts
 }
