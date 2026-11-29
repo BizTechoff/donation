@@ -2,9 +2,10 @@ import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { Donation } from '../../../../../shared/entity'
 import { FileUploadService, UploadProgress } from '../../../../services/file-upload.service'
 import { shrinkImage } from '../../../../common/file-utils'
+import { MAX_UPLOAD_FILE_SIZE, fileTooLargeMessage } from '../../../../../shared/utils/file-limits'
 
 /** הודעה למשתמש כשההעלאה נכשלה - במקום השגיאה הטכנית (כתובת S3 ארוכה). */
-const UPLOAD_FAILED_MESSAGE = 'שמירת התמונה נכשלה - כנראה בעיית חיבור לאינטרנט. לחץ "צלם שוב" ונסה שוב.'
+const UPLOAD_FAILED_MESSAGE = 'שמירת הקובץ נכשלה - כנראה בעיית חיבור לאינטרנט. לחץ "צלם / בחר שוב" ונסה שוב.'
 
 @Component({
   selector: 'app-photo-capture-step',
@@ -18,6 +19,8 @@ export class PhotoCaptureStepComponent {
   @Output() back = new EventEmitter<void>()
 
   previewUrl: string | null = null
+  /** קובץ שאינו תמונה (PDF) - מוצג שמו במקום תצוגה מקדימה */
+  fileName = ''
   uploading = false
   uploadProgress = 0
   uploaded = false
@@ -32,12 +35,17 @@ export class PhotoCaptureStepComponent {
     const file = input.files[0]
     this.errorMessage = ''
 
-    // Show preview
-    const reader = new FileReader()
-    reader.onload = () => {
-      this.previewUrl = reader.result as string
+    // Show preview - image only; other files (PDF) show their name
+    if (file.type.startsWith('image/')) {
+      const reader = new FileReader()
+      reader.onload = () => {
+        this.previewUrl = reader.result as string
+      }
+      reader.readAsDataURL(file)
+    } else {
+      this.fileName = file.name
     }
-    reader.readAsDataURL(file)
+    input.value = ''
 
     this.uploadFile(file)
   }
@@ -49,6 +57,12 @@ export class PhotoCaptureStepComponent {
 
     try {
       const small = await shrinkImage(file)
+      // אותה מגבלה כמו במחשב - נבדקת אחרי ההקטנה, על כל קובץ: PDF כבד, או תמונה
+      // שההקטנה שלה נכשלה (shrinkImage מחזירה אז את המקור)
+      if (small.size > MAX_UPLOAD_FILE_SIZE) {
+        this.errorMessage = fileTooLargeMessage()
+        return
+      }
       // ניסיון חוזר אחד אוטומטי - תקלת חיבור רגעית לא מגיעה למשתמש
       const ok = await this.tryUpload(small) || await this.tryUpload(small)
       if (ok) this.uploaded = true
@@ -80,6 +94,7 @@ export class PhotoCaptureStepComponent {
 
   retake() {
     this.previewUrl = null
+    this.fileName = ''
     this.uploaded = false
     this.uploadProgress = 0
     this.errorMessage = ''

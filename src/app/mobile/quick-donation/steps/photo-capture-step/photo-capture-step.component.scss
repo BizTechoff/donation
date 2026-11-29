@@ -40,11 +40,37 @@
   }
 }
 
+.file-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 14px;
+  background: white;
+  border: 1px solid #667eea;
+  border-radius: 12px;
+  color: #667eea;
+  font-size: 15px;
+  cursor: pointer;
+}
+
 .preview-container {
   position: relative;
   border-radius: 12px;
   overflow: hidden;
   background: #000;
+
+  .preview-file {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 32px 16px;
+    background: white;
+    color: #333;
+    word-break: break-all;
+  }
 
   .preview-image {
     width: 100%;

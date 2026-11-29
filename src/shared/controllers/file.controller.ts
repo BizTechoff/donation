@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_FILE_SIZE, fileTooLargeMessage } from '../utils/file-limits';
 import { Allow, BackendMethod, remult } from 'remult';
 import { DonationFile } from '../entity/file';
 import { parseS3FilePath, sanitizeS3FileName } from '../utils/file-name-utils';
@@ -42,6 +43,11 @@ export class FileController {
   static async getUploadUrl(fileData: FileUploadData): Promise<UploadUrlResponse> {
     try {
       const { fileName, fileType, fileSize, donationId, certificateId, letterId, description } = fileData;
+
+      // אכיפה בשרת של מגבלת הגודל (הלקוח בודק רק לנוחות)
+      if (fileSize > MAX_UPLOAD_FILE_SIZE) {
+        return { success: false, url: '', error: fileTooLargeMessage() };
+      }
 
       // Generate unique filename to avoid collisions
       // סעיף 7 - השם עובר נרמול לפני שהוא הופך ל-S3 key (הפונקציה האחת של

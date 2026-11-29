@@ -1,5 +1,5 @@
 <div class="photo-capture-step">
-  @if (!previewUrl) {
+  @if (!previewUrl && !fileName) {
     <!-- Camera Button -->
     <label class="capture-btn" for="cameraInput">
       <mat-icon class="camera-icon">photo_camera</mat-icon>
@@ -13,10 +13,29 @@
       capture="environment"
       (change)="onFileSelected($event)"
       hidden>
+
+    <!-- סעיף 5 (יעקב 23.11) - גם קובץ, לא רק צילום: תמונה מהגלריה או PDF -->
+    <label class="file-btn" for="fileInput">
+      <mat-icon>attach_file</mat-icon>
+      <span>בחר קובץ (תמונה / PDF)</span>
+    </label>
+    <input
+      type="file"
+      id="fileInput"
+      accept="image/*,application/pdf"
+      (change)="onFileSelected($event)"
+      hidden>
   } @else {
     <!-- Preview -->
     <div class="preview-container">
-      <img [src]="previewUrl" alt="תמונת צ'ק" class="preview-image">
+      @if (previewUrl) {
+        <img [src]="previewUrl" alt="תמונת צ'ק" class="preview-image">
+      } @else {
+        <div class="preview-file">
+          <mat-icon>description</mat-icon>
+          <span>{{ fileName }}</span>
+        </div>
+      }
 
       @if (uploading) {
         <div class="upload-overlay">
@@ -36,7 +55,7 @@
     @if (!uploading) {
       <button class="retake-btn" (click)="retake()">
         <mat-icon>refresh</mat-icon>
-        צלם שוב
+        צלם / בחר שוב
       </button>
     }
   }

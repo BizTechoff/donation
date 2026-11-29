@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_FILE_SIZE } from '../../../shared/utils/file-limits';
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
 import { DonationFile } from '../../../shared/entity/file';
 import { UIToolsService } from '../../common/UIToolsService';
@@ -13,7 +14,7 @@ export class FileUploadComponent implements OnInit {
   @Input() certificateId?: string;
   @Input() allowMultiple = true;
   @Input() acceptedTypes = 'image/*,.pdf';
-  @Input() maxFileSize = 10 * 1024 * 1024; // 10MB default
+  @Input() maxFileSize = MAX_UPLOAD_FILE_SIZE; // 10MB default (shared/utils/file-limits)
 
   @Output() filesChanged = new EventEmitter<DonationFile[]>();
   @Output() uploadStarted = new EventEmitter<void>();
