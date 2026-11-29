@@ -1,6 +1,10 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core'
 import { Donation } from '../../../../../shared/entity'
 import { FileUploadService, UploadProgress } from '../../../../services/file-upload.service'
+import { shrinkImage } from '../../../../common/file-utils'
+
+/** הודעה למשתמש כשההעלאה נכשלה - במקום השגיאה הטכנית (כתובת S3 ארוכה). */
+const UPLOAD_FAILED_MESSAGE = 'שמירת התמונה נכשלה - כנראה בעיית חיבור לאינטרנט. לחץ "צלם שוב" ונסה שוב.'
 
 @Component({
   selector: 'app-photo-capture-step',
@@ -44,6 +48,19 @@ export class PhotoCaptureStepComponent {
     this.uploaded = false
 
     try {
+      const small = await shrinkImage(file)
+      // ניסיון חוזר אחד אוטומטי - תקלת חיבור רגעית לא מגיעה למשתמש
+      const ok = await this.tryUpload(small) || await this.tryUpload(small)
+      if (ok) this.uploaded = true
+      else this.errorMessage = UPLOAD_FAILED_MESSAGE
+    } finally {
+      this.uploading = false
+    }
+  }
+
+  private async tryUpload(file: File): Promise<boolean> {
+    this.uploadProgress = 0
+    try {
       const result = await this.fileUploadService.uploadFile(
         file,
         this.donation.id,
@@ -53,16 +70,11 @@ export class PhotoCaptureStepComponent {
           this.uploadProgress = progress.progress
         }
       )
-
-      if (result.success) {
-        this.uploaded = true
-      } else {
-        this.errorMessage = result.error || 'שגיאה בהעלאת הקובץ'
-      }
+      if (!result.success) console.error('Check photo upload failed:', result.error)
+      return result.success
     } catch (err: any) {
-      this.errorMessage = err?.message || 'שגיאה בהעלאת הקובץ'
-    } finally {
-      this.uploading = false
+      console.error('Check photo upload failed:', err?.message || err)
+      return false
     }
   }
 

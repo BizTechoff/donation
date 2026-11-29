@@ -27,3 +27,34 @@ export function downloadBlob(blob: Blob, fileName: string): void {
   document.body.removeChild(link)
   setTimeout(() => URL.revokeObjectURL(url), 100)
 }
+
+/**
+ * הקטנת תמונה לפני העלאה - צילום מהמצלמה הוא כ-3.5MB; אחרי הקטנה לצלע ארוכה
+ * של maxSide הוא כ-300KB והצ'ק נשאר קריא. העלאה קצרה = פחות כישלונות בחיבור
+ * סלולרי חלש. לא תמונה, כבר קטנה, או כל תקלה - מחזיר את הקובץ המקורי.
+ */
+export async function shrinkImage(file: File, maxSide = 1600, quality = 0.85): Promise<File> {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif') return file
+  const url = URL.createObjectURL(file)
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image()
+      el.onload = () => resolve(el)
+      el.onerror = reject
+      el.src = url
+    })
+    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(img.naturalWidth * scale)
+    canvas.height = Math.round(img.naturalHeight * scale)
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
+    if (!blob || blob.size >= file.size) return file
+    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg'
+    return new File([blob], name, { type: 'image/jpeg' })
+  } catch {
+    return file
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}

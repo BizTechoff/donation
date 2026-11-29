@@ -73,7 +73,7 @@ export const doGenerateSignedURL = async (action: string, fileName: string, file
             const params: any = {
                 Bucket: process.env['S3_BUCKET_NAME']!,
                 Key: bucketKey ? `${bucketKey}/${fileName}` : `${fileName}`,
-                Expires: action === 'putObject' ? 120 : 1800
+                Expires: action === 'putObject' ? 600 : 1800 // העלאה: 10 דקות - צילום בחיבור סלולרי חלש
             };
 
             // Add ContentType for putObject to ensure proper file handling
