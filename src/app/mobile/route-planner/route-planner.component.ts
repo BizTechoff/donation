@@ -13,6 +13,12 @@ import { I18nService } from '../../i18n/i18n.service'
 declare const google: any
 
 // Module-level cache - persists across component instances within the session
+/** ברירת מחדל כשאין מיקום שמור - לונדון (הלקוח שם) */
+const DEFAULT_MAP_CENTER = { lat: 51.5074, lng: -0.1278 }
+const DEFAULT_MAP_ZOOM = 10
+/** זום כשהמפה עוברת למיקום הנוכחי - רמת שכונה */
+const USER_LOCATION_ZOOM = 14
+
 let _mapSettingsCache: {
   selectedAudienceId?: string
   zoom?: number
@@ -241,10 +247,12 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
       const maps = this.geoService.getGoogleMaps()
 
       // Read center/zoom from module-level cache (populated by loadRoutePlannerSettings)
-      const center = (_mapSettingsCache?.centerLat != null && _mapSettingsCache?.centerLng != null)
-        ? { lat: _mapSettingsCache.centerLat, lng: _mapSettingsCache.centerLng }
-        : { lat: 31.77, lng: 35.21 }
-      const zoom = _mapSettingsCache?.zoom || 8
+      // אין מיקום שמור - לונדון (הלקוח שם), ומיד כשהמיקום הנוכחי מגיע המפה עוברת אליו
+      const hasSavedCenter = _mapSettingsCache?.centerLat != null && _mapSettingsCache?.centerLng != null
+      const center = hasSavedCenter
+        ? { lat: _mapSettingsCache!.centerLat!, lng: _mapSettingsCache!.centerLng! }
+        : DEFAULT_MAP_CENTER
+      const zoom = _mapSettingsCache?.zoom || (hasSavedCenter ? 8 : DEFAULT_MAP_ZOOM)
 
       this.map = new maps.Map(this.mapContainer.nativeElement, {
         center,
@@ -282,8 +290,8 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
         this.tryRestoreRoute()
       }
 
-      // Try to get user location
-      this.getUserLocation()
+      // Try to get user location (center on it when there is no saved position)
+      this.getUserLocation(!hasSavedCenter)
     } catch (err) {
       console.error('Failed to init map:', err)
     }
@@ -422,13 +430,18 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  private getUserLocation() {
+  private getUserLocation(centerOnUser = false) {
     if (!navigator.geolocation) return
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         this.userLat = pos.coords.latitude
         this.userLng = pos.coords.longitude
         this.showUserLocation()
+        // no saved position and no donors on the map yet - go to where the user is
+        if (centerOnUser && this.map && this.donors.length === 0) {
+          this.map.setCenter({ lat: this.userLat, lng: this.userLng })
+          this.map.setZoom(USER_LOCATION_ZOOM)
+        }
       },
       () => { /* User denied location - that's ok */ }
     )
