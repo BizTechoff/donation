@@ -8,6 +8,9 @@ import { Donor, Donation, Place } from '../../../../../shared/entity'
 import { DonorController } from '../../../../../shared/controllers/donor.controller'
 import { DonorMapController } from '../../../../../shared/controllers/donor-map.controller'
 
+/** כמה תורמים מוצגים ב"תורמים אחרונים" */
+const RECENT_DONORS_COUNT = 20
+
 @Component({
   selector: 'app-donor-select-step',
   templateUrl: './donor-select-step.component.html',
@@ -56,9 +59,11 @@ export class DonorSelectStepComponent implements OnInit, OnDestroy {
   }
 
   private async loadRecentDonors() {
+    // סעיף 4 (יעקב 23.11) - 20 תורמים ולא 5, לפי מועד ההזנה (createdDate) ולא
+    // לפי תאריך התרומה: תרומה שהוזנה עכשיו עם תאריך ישן היא עדיין "אחרונה"
     const recentDonations = await remult.repo(Donation).find({
-      orderBy: { donationDate: 'desc' },
-      limit: 20
+      orderBy: { createdDate: 'desc' },
+      limit: RECENT_DONORS_COUNT * 5
     })
 
     const seen = new Set<string>()
@@ -67,7 +72,7 @@ export class DonorSelectStepComponent implements OnInit, OnDestroy {
       if (d.donorId && !seen.has(d.donorId)) {
         seen.add(d.donorId)
         recentDonorIds.push(d.donorId)
-        if (recentDonorIds.length >= 5) break
+        if (recentDonorIds.length >= RECENT_DONORS_COUNT) break
       }
     }
 
