@@ -30,6 +30,13 @@ import metadata from 'libphonenumber-js/metadata.max.json'
  */
 export const DEFAULT_PHONE_COUNTRY: CountryCode = 'GB'
 
+/** מדינת הטלפון לפי קוד המדינה של כתובת התורם; בלי קוד תקין - ברירת המחדל.
+ *  כלל אחד לכרטיס התורם ולמובייל (יעקב 02.12) */
+export function phoneCountryOfAddress(countryCode?: string | null): string {
+  const code = (countryCode || '').trim().toUpperCase()
+  return code.length === 2 ? code : DEFAULT_PHONE_COUNTRY
+}
+
 export type PhoneLineType = 'mobile' | 'landline' | 'unknown'
 
 export interface ParsedPhone {

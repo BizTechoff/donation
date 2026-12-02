@@ -18,6 +18,8 @@
     <app-phone-input
       label="טלפון"
       [(ngModel)]="phoneNumber"
+      [countries]="phoneCountries"
+      [defaultCountry]="$any(phoneCountry)"
       placeholder="מספר טלפון"
       (lineTypeDetected)="onLineType($event)">
     </app-phone-input>
@@ -30,7 +32,8 @@
     <app-osm-address-input
       label="כתובת מגורים"
       placeholder="הקלד כתובת..."
-      [(place)]="place">
+      [place]="place"
+      (placeChange)="onPlaceChange($event)">
     </app-osm-address-input>
   </div>
 
