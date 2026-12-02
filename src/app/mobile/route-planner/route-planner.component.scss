@@ -141,6 +141,27 @@
 // Map
 .map-wrapper {
   position: relative;
+
+  // כפתור "המיקום שלי" - בפינה, מעל המפה וההודעות
+  .my-location-btn {
+    position: absolute;
+    bottom: 32px; // מעל הלוגו של גוגל
+    left: 12px;
+    z-index: 5;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: #fff;
+    color: #4285F4;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+
+    &:disabled { opacity: .6; }
+  }
   min-height: 120px;
 
   .map-container {

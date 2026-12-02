@@ -430,6 +430,36 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  /** כפתור "המיקום שלי" - מבקש מיקום מדויק עכשיו ומרכז עליו את המפה */
+  locating = false
+
+  locateMe() {
+    if (!navigator.geolocation) {
+      this.ui.error('המכשיר לא תומך באיתור מיקום')
+      return
+    }
+    this.locating = true
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        this.locating = false
+        this.userLat = pos.coords.latitude
+        this.userLng = pos.coords.longitude
+        this.showUserLocation()
+        if (this.map) {
+          this.map.setCenter({ lat: this.userLat, lng: this.userLng })
+          this.map.setZoom(USER_LOCATION_ZOOM)
+        }
+      },
+      (err) => {
+        this.locating = false
+        this.ui.error(err.code === err.PERMISSION_DENIED
+          ? 'אין הרשאת מיקום - יש לאשר מיקום לאתר בהגדרות הדפדפן'
+          : 'לא ניתן לקבל מיקום כרגע - נסה שוב')
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    )
+  }
+
   private getUserLocation(centerOnUser = false) {
     if (!navigator.geolocation) return
     navigator.geolocation.getCurrentPosition(

@@ -48,6 +48,12 @@ export class GeoService {
   }
 
   /**
+   * שפת המפה (שמות רחובות וערים על המפה) - תמיד אנגלית, כמו הכתובות במערכת,
+   * בלי קשר לשפת הממשק (יעקב 02.12.2026)
+   */
+  private readonly mapLanguage = 'en';
+
+  /**
    * Get autocomplete suggestions for address input
    * @param input - The search input string
    * @param callback - Optional callback function to handle results
@@ -290,7 +296,7 @@ export class GeoService {
         }
 
         // Check if script already exists with correct language
-        const currentLang = this.getUserLanguage();
+        const currentLang = this.mapLanguage;
         const existingScript = document.querySelector('script[src*="maps.googleapis.com"]') as HTMLScriptElement;
 
         if (existingScript) {
@@ -314,7 +320,7 @@ export class GeoService {
 
         // Create and load the script
         const script = document.createElement('script');
-        script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&language=${this.getUserLanguage()}`;
+        script.src = `https://maps.googleapis.com/maps/api/js?key=${apiKey}&libraries=places&language=${this.mapLanguage}`;
         script.async = true;
         script.defer = true;
 

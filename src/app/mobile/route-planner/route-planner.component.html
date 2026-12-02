@@ -69,6 +69,11 @@
     <div class="map-wrapper" [style.flex]="mapFlex">
       <div #mapContainer class="map-container"></div>
 
+      <!-- המיקום שלי - מרכז את המפה על המשתמש (יעקב 02.12.2026) -->
+      <button class="my-location-btn" (click)="locateMe()" [disabled]="locating" title="המיקום שלי">
+        <mat-icon>{{ locating ? 'location_searching' : 'my_location' }}</mat-icon>
+      </button>
+
       @if (!selectedAudienceId && !loading) {
         <div class="map-placeholder">
           <mat-icon>map</mat-icon>
