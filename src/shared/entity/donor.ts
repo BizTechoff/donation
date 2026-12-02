@@ -363,7 +363,8 @@ export class Donor extends IdEntity {
   @Fields.string({
     caption: 'רמה',
   })
-  level: 'quarter' | 'half' | 'full' | 'bronze_lords' | 'silver_stones' | 'gold_pillars' | 'sapphire_diamond' | 'platinum' | 'patron' | 'torah_holder' | 'supreme_level_1' | 'supreme_level_2' | '' = ''
+  /** קוד מקטלוג הדרגות (DonorLevelType.code) - 12 דרגות המערכת או דרגה שהמשתמש הוסיף */
+  level: string = ''
 
   @Fields.json({
     caption: 'חוגים',

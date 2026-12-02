@@ -71,7 +71,6 @@ export class ReminderDetailsModalComponent implements OnInit {
   // Options will be populated with i18n values
   typeOptions: { value: string, label: string }[] = [];
   /** שלב ג׳ 7.4 - מצב עריכת סוג: הוספה / שינוי שם / סגור. */
-  typeEditMode: 'add' | 'rename' | null = null;
   priorityOptions: { value: string, label: string }[] = [];
   alertMethodOptions: { value: string, label: string, disabled?: boolean }[] = [];
   recurringPatternOptions: { value: string, label: string }[] = [];
@@ -749,18 +748,18 @@ export class ReminderDetailsModalComponent implements OnInit {
 
   /** שלב ג׳ 7.4 - סוגי התזכורת מהקטלוג (ReminderType), לא רשימה קבועה בקוד. */
   private refreshTypeOptions() {
-    this.typeOptions = this.reminderTypes.types.map(t => ({ value: t.code, label: t.name }));
+    this.typeOptions = this.reminderTypes.options();
   }
 
-  /** שלב ג׳ 7.4 - הוספת סוג חדש או תיקון שם הסוג הנבחר. */
-  saveTypeName = async (name: string) => {
-    if (!this.reminder) return;
-    if (this.typeEditMode === 'rename') {
-      await this.reminderTypes.rename(this.reminder.type, name);
-    } else {
-      const created = await this.reminderTypes.add(name);
-      this.reminder.type = created.code;
-    }
+  /** שלב ג׳ 7.4 - הוספת סוג חדש / תיקון שם הסוג (app-catalog-select). */
+  addType = async (name: string) => {
+    const created = await this.reminderTypes.add(name);
+    this.refreshTypeOptions();
+    return created.code;
+  };
+
+  renameType = async (code: string, name: string) => {
+    await this.reminderTypes.rename(code, name);
     this.refreshTypeOptions();
   };
 

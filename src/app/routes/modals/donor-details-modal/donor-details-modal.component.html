@@ -664,6 +664,33 @@
             </span>
           </div>
         </div>
+        <!-- דרגת תורם - מהקטלוג, באותו מראה כמו חוגים: "+" לבחירה או דרגה חדשה,
+             לחיצה על התגית מתקנת את השם (מתעדכן בכל המקומות), X מסיר (ישראל 02.12.2026) -->
+        <div class="circles-section donor-level-section">
+          <div class="section-header">
+            <h4>
+              <mat-icon class="section-icon">military_tech</mat-icon>
+              דרגה
+            </h4>
+            <button class="add-btn" (click)="pickLevel()" title="בחר דרגה או צור חדשה">
+              <mat-icon>add</mat-icon>
+            </button>
+          </div>
+          <div class="circles-tags" *ngIf="donor?.level && !levelEditMode">
+            <span class="circle-tag" [style.background-color]="'#667eea'" [style.color]="'white'"
+              (click)="levelEditMode = 'rename'" title="תקן את שם הדרגה - מתעדכן בכל המקומות">
+              {{ levelLabel }}
+              <button class="remove-tag-btn" (click)="clearLevel($event)" title="הסר דרגה">
+                <mat-icon>close</mat-icon>
+              </button>
+            </span>
+          </div>
+          <app-catalog-name-edit *ngIf="levelEditMode"
+            [value]="levelEditMode === 'rename' ? levelLabel : ''"
+            [placeholder]="levelEditMode === 'rename' ? 'שם הדרגה' : 'דרגה חדשה'"
+            [save]="saveLevelName" (done)="levelEditMode = null" (cancel)="levelEditMode = null">
+          </app-catalog-name-edit>
+        </div>
         <h4></h4>
         <!-- Donor Level Card -->
         <div class="info-card donor-level-card">

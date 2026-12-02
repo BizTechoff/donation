@@ -23,8 +23,10 @@ import { TargetAudienceController } from '../shared/controllers/target-audience.
 import { Bank, Circle, Company, DonationBank, DonationOrganization, DonorAddressType, DonorContact, DonorGift, DonorNote, DonorPlace, DonorReceptionHour, DonorRelation, Gift, LetterTitle, LetterTitleDefault, NoteType, Organization, Payment, TargetAudience, GoogleAuth, GoogleContactMapping, GoogleSyncLog, AppSettings } from '../shared/entity'
 import { Blessing } from '../shared/entity/blessing'
 import { ReminderType } from '../shared/entity/reminder-type'
+import { DonorLevelType } from '../shared/entity/donor-level-type'
 import { CustomLetter } from '../shared/entity/custom-letter'
 import { ensureSystemReminderTypes } from './reminder-types'
+import { ensureSystemDonorLevels } from './donor-levels'
 import { ensureDbIndexes } from './db-indexes'
 import { BlessingBookType } from '../shared/entity/blessing-book-type'
 import { Campaign } from '../shared/entity/campaign'
@@ -62,7 +64,7 @@ export const entities = [
   DonationFile, Bank, Organization, Company, Circle, DonorRelation, DonorContact,
   DonorPlace, DonorNote, DonorReceptionHour, NoteType, DonationBank, DonationOrganization,
   Payment, DonorAddressType, BlessingBookType, LetterTitle, LetterTitleDefault, Gift, DonorGift, TargetAudience,
-  GoogleAuth, GoogleContactMapping, GoogleSyncLog, AppSettings, ContactPerson, ReminderType, CustomLetter]
+  GoogleAuth, GoogleContactMapping, GoogleSyncLog, AppSettings, ContactPerson, ReminderType, DonorLevelType, CustomLetter]
 export const api = remultExpress({
   admin: true,
   controllers: [SignInController, UpdatePasswordController, DonorController,
@@ -125,6 +127,8 @@ export const api = remultExpress({
   initApi: async r => {
     // שלב ג׳ 7.4 - סוגי התזכורת של המערכת קיימים בקטלוג (מוסיף רק חסרים)
     await ensureSystemReminderTypes()
+    // דרגות התורם של המערכת קיימות בקטלוג (ישראל 02.12.2026)
+    await ensureSystemDonorLevels()
 
     // אינדקסים במסד (server/db-indexes) - ברקע, לא מעכב את עליית השרת
     void ensureDbIndexes()

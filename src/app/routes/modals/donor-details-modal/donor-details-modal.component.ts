@@ -1,4 +1,5 @@
 import { UserNameService } from '../../../services/user-name.service';
+import { DonorLevelService } from '../../../services/donor-level.service';
 import { applyNewDonorDefaults } from '../../../../shared/utils/donor-create';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
@@ -12,6 +13,7 @@ import { UIToolsService } from '../../../common/UIToolsService';
 import { EntityChangedService } from '../../../services/entity-changed.service';
 import { I18nService } from '../../../i18n/i18n.service';
 import { CircleDetailsModalComponent } from '../circle-details-modal/circle-details-modal.component';
+import { CatalogSelectionModalComponent } from '../../../components/catalog-selection-modal/catalog-selection-modal.component';
 import { CircleSelectionModalComponent } from '../circle-selection-modal/circle-selection-modal.component';
 import { ContactPersonSelectionModalComponent } from '../contact-person-selection-modal/contact-person-selection-modal.component';
 import { CompanyDetailsModalComponent } from '../company-details-modal/company-details-modal.component';
@@ -26,7 +28,7 @@ import { DONOR_TITLES_EN, DONOR_TITLES_HE } from '../../../../shared/constants/d
 import { PhoneType } from '../../../../shared/enum/phone-type';
 import { PhoneCountryOption } from '../../../common/phone-input/phone-input.component';
 import { CountryCode } from 'libphonenumber-js/max';
-import { DEFAULT_PHONE_COUNTRY, callingCodeForCountry, hasUnknownCallingCode } from '../../../../shared/utils/phone-format';
+import { callingCodeForCountry, hasUnknownCallingCode, phoneCountryOfAddress } from '../../../../shared/utils/phone-format';
 import { toPhoneCountryOptions } from '../../../common/phone-input/phone-country-options';
 
 export interface DonorDetailsModalArgs {
@@ -133,11 +135,54 @@ export class DonorDetailsModalComponent implements OnInit {
     public dialogRef: MatDialogRef<any>,
     private busyService: BusyService,
     private entityChanged: EntityChangedService,
-    public userNames: UserNameService // שלב ג׳ 9.1 - טולטיפ "הוזן / עודכן ע"י" בשורות הכרטיס
+    public userNames: UserNameService, // שלב ג׳ 9.1 - טולטיפ "הוזן / עודכן ע"י" בשורות הכרטיס
+    private donorLevels: DonorLevelService
   ) { }
+
+  /** דרגת התורם מהקטלוג - בחירה, דרגה חדשה ותיקון שם (ישראל 02.12.2026).
+   *  הלוגיקה בקטלוג המשותף (DonorLevelService / CatalogService). */
+  levelEditMode: 'add' | 'rename' | null = null;
+
+  get levelLabel(): string {
+    return this.donorLevels.label(this.donor?.level);
+  }
+
+  async pickLevel() {
+    if (!this.donor) return;
+    await this.donorLevels.load();
+    const code = await openDialog(CatalogSelectionModalComponent, (m: CatalogSelectionModalComponent) => {
+      m.args = {
+        title: 'בחר דרגה',
+        itemName: 'דרגה',
+        icon: 'military_tech',
+        options: this.donorLevels.options(),
+        selected: this.donor!.level,
+        add: async name => (await this.donorLevels.add(name)).code
+      };
+    });
+    if (typeof code === 'string' && code) {
+      this.donor.level = code;
+      this.changeDetector.detectChanges();
+    }
+  }
+
+  clearLevel(event: MouseEvent) {
+    event.stopPropagation();
+    if (this.donor) this.donor.level = '';
+  }
+
+  saveLevelName = async (name: string) => {
+    if (!this.donor) return;
+    if (this.levelEditMode === 'rename') {
+      await this.donorLevels.rename(this.donor.level, name);
+    } else {
+      this.donor.level = (await this.donorLevels.add(name)).code;
+    }
+  };
 
   async ngOnInit() {
     void this.userNames.load();
+    void this.donorLevels.load();
     await this.busyService.doWhileShowingBusy(async () => {
       if (!this.args?.donorId) return;
 
@@ -1434,8 +1479,7 @@ export class DonorDetailsModalComponent implements OnInit {
       withPlace.find(dp => dp.addressType?.name === 'בית') ||
       withPlace[0]
     )?.place;
-    const code = (place?.country?.code || '').trim().toUpperCase();
-    return code.length === 2 ? code : DEFAULT_PHONE_COUNTRY;
+    return phoneCountryOfAddress(place?.country?.code);
   }
 
   /**

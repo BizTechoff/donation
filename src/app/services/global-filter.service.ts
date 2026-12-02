@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { remult } from 'remult';
 import { User } from '../../shared/entity/user';
@@ -8,7 +8,7 @@ import { Campaign } from '../../shared/entity/campaign';
 import { Country } from '../../shared/entity/country';
 import { TargetAudience } from '../../shared/entity/target-audience';
 import { Circle } from '../../shared/entity/circle';
-import { donorLevelLabel } from '../../shared/enum/donor-levels';
+import { DonorLevelService } from './donor-level.service';
 import { buildFileName } from '../../shared/utils/file-name-utils';
 import { amountRangeLabel, dateLabel, dateRangeLabel, namesLabel, searchLabel } from '../../shared/utils/filter-label-utils';
 
@@ -66,6 +66,9 @@ export class GlobalFilterService {
    * filters need - "clear when the session ends, keep while the user works".
    */
   private static readonly RELOAD_KEY = 'globalFilters.acrossReload';
+
+  /** דרגות התורם מהקטלוג (ישראל 02.12.2026) - השם לשם הקובץ */
+  private donorLevels = inject(DonorLevelService);
 
   constructor() {
     this.restoreOrLoad();
@@ -324,6 +327,7 @@ console.log(`updateFilter: { key: ${key}, value: ${value} }`)
     const namesOf = async <T extends { id: string }>(entity: new () => T, ids: string[] | undefined, name: (e: T) => string) =>
       ids?.length ? namesLabel((await remult.repo(entity).find({ where: { id: { $in: ids } } as any })).map(name)) : '';
     const audiences = await namesOf(TargetAudience, g.targetAudienceIds, t => t.name);
+    if (g.donorLevels?.length) await this.donorLevels.load();
 
     return [
       dateRangeLabel(g.dateFrom, g.dateTo),
@@ -341,7 +345,7 @@ console.log(`updateFilter: { key: ${key}, value: ${value} }`)
       namesLabel(g.neighborhoodIds || []),
       audiences ? `קהל ${audiences}` : '',
       await namesOf(Circle, g.circleIds, c => c.name),
-      namesLabel((g.donorLevels || []).map(donorLevelLabel)),
+      namesLabel((g.donorLevels || []).map(l => this.donorLevels.label(l))),
       await namesOf(User, g.fundraiserIds, u => u.name)
     ].filter(p => !!p);
   }

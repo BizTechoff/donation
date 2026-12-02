@@ -8,7 +8,7 @@ import { openDialog } from 'common-ui-elements';
 import { GlobalFilterService, GlobalFilters, hasGlobalFilters } from '../../services/global-filter.service';
 import { Circle } from '../../../shared/entity/circle';
 import { User } from '../../../shared/entity/user';
-import { DONOR_LEVELS_ARRAY, donorLevelLabel } from '../../../shared/enum/donor-levels';
+import { DonorLevelService } from '../../services/donor-level.service';
 import { Campaign } from '../../../shared/entity/campaign';
 import { Country } from '../../../shared/entity/country';
 import { TargetAudience } from '../../../shared/entity/target-audience';
@@ -62,10 +62,13 @@ export class GlobalFiltersComponent implements OnInit, OnDestroy {
     public i18n: I18nService,
     private elementRef: ElementRef,
     private ui: UIToolsService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private donorLevels: DonorLevelService
   ) {}
   
   async ngOnInit() {
+    // דרגות התורם מהקטלוג (ישראל 02.12.2026) - לשמות בתגיות הסינון
+    void this.donorLevels.load().then(() => this.cdr.markForCheck());
     // Subscribe to filter changes - update both applied and pending
     this.subscription.add(
       this.filterService.filters$.subscribe(filters => {
@@ -265,7 +268,7 @@ export class GlobalFiltersComponent implements OnInit, OnDestroy {
     return this.circles.find(c => c.id === circleId)?.name || circleId;
   }
 
-  levelLabel = donorLevelLabel;
+  levelLabel = (code: string) => this.donorLevels.label(code);
 
   getFundraiserName(id: string): string {
     return this.fundraisers.find(f => f.id === id)?.name || id;
@@ -311,7 +314,8 @@ export class GlobalFiltersComponent implements OnInit, OnDestroy {
 
   async openDonorLevelSelection(event: Event) {
     event.stopPropagation();
-    await this.pickMany('donorLevels', this.i18n.terms.byDonorLevel, [...DONOR_LEVELS_ARRAY], l => l.value, l => l.label);
+    const levels = await this.donorLevels.load();
+    await this.pickMany('donorLevels', this.i18n.terms.byDonorLevel, [...levels], l => l.code, l => l.name);
   }
 
   async removeCampaignFilter(campaignId: string) {

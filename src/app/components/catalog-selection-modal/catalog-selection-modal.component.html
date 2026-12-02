@@ -1,0 +1,57 @@
+<div class="modal-backdrop" (click)="close()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>{{ args.title }}</h2>
+      <button class="close-btn" (click)="close()" title="סגור">
+        <mat-icon>close</mat-icon>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="search-section">
+        <ng-container *ngIf="!creating">
+          <div class="search-input-group">
+            <input type="text" class="form-control search-input" [(ngModel)]="searchTerm"
+              [placeholder]="'חפש ' + args.itemName + '...'">
+            <button *ngIf="searchTerm" class="clear-search-btn" (click)="searchTerm = ''">
+              <mat-icon>clear</mat-icon>
+            </button>
+          </div>
+          <button class="btn btn-create-new" (click)="creating = true">
+            <mat-icon>add</mat-icon>
+            יצירת {{ args.itemName }} חדשה
+          </button>
+        </ng-container>
+        <app-catalog-name-edit *ngIf="creating" [value]="searchTerm"
+          [placeholder]="args.itemName + ' חדשה'" [save]="createNew"
+          (cancel)="creating = false">
+        </app-catalog-name-edit>
+      </div>
+
+      <div class="circles-grid-section">
+        <div class="circles-grid" *ngIf="filtered.length > 0">
+          <div class="circle-card" *ngFor="let option of filtered" (click)="select(option)"
+            [class.selected]="option.value === args.selected" [style.border-color]="'#667eea'">
+            <div class="circle-card-content">
+              <div class="circle-icon-wrapper" [style.background-color]="'#667eea'">
+                <mat-icon>{{ args.icon || 'label' }}</mat-icon>
+              </div>
+              <div class="circle-info">
+                <div class="circle-name">{{ option.label }}</div>
+              </div>
+            </div>
+            <div class="select-indicator">
+              <mat-icon>check_circle</mat-icon>
+            </div>
+          </div>
+        </div>
+
+        <div class="no-circles-found" *ngIf="filtered.length === 0">
+          <mat-icon class="empty-icon">{{ args.icon || 'label' }}</mat-icon>
+          <p *ngIf="searchTerm">לא נמצאו תוצאות לחיפוש "{{ searchTerm }}"</p>
+          <p *ngIf="!searchTerm">אין פריטים</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,17 @@
+<div class="catalog-select-row" *ngIf="!mode">
+  <select class="form-control" [ngModel]="value" (ngModelChange)="onSelect($event)" [ngModelOptions]="{ standalone: true }">
+    <option *ngIf="emptyLabel" value="">{{ emptyLabel }}</option>
+    <option *ngFor="let o of options" [value]="o.value">{{ o.label }}</option>
+  </select>
+  <button type="button" class="catalog-btn" (click)="mode = 'add'" title="הוסף">
+    <mat-icon>add</mat-icon>
+  </button>
+  <button type="button" class="catalog-btn" (click)="mode = 'rename'" [disabled]="!value" title="תקן שם - מתעדכן בכל המקומות">
+    <mat-icon>edit</mat-icon>
+  </button>
+</div>
+<app-catalog-name-edit *ngIf="mode"
+  [value]="mode === 'rename' ? currentLabel : ''"
+  [placeholder]="mode === 'rename' ? renamePlaceholder : addPlaceholder"
+  [save]="saveName" (done)="mode = null" (cancel)="mode = null">
+</app-catalog-name-edit>
