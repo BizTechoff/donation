@@ -63,6 +63,10 @@
       <button mat-stroked-button class="filter-btn" (click)="openFundraiserSelection($event)">
         + {{ (i18n.terms$ | async)?.byFundraiser }}
       </button>
+      <!-- "לפי תורם" - תורמים שמתווספים לתוצאת הסינון (ישראל 06.12.2026) -->
+      <button mat-stroked-button class="filter-btn" (click)="openExtraDonorsSelection($event)">
+        + {{ (i18n.terms$ | async)?.byDonor }}
+      </button>
     </div>
 
     <!-- Donor Type Filters (Anash / Alumni) -->
@@ -217,6 +221,17 @@
                     [removable]="true"
                     (removed)="removeFromFilter('fundraiserIds', fundraiserId)">
             {{ getFundraiserName(fundraiserId) }}
+            <mat-icon matChipRemove>cancel</mat-icon>
+          </mat-chip>
+        </mat-chip-set>
+      </div>
+
+      <!-- "לפי תורם" - תגית אחת עם המניין, כדי שהחלון לא יתארך; לחיצה פותחת את הבחירה -->
+      <div *ngIf="currentFilters.extraDonorIds?.length" class="filter-group">
+        <span class="group-label">{{ (i18n.terms$ | async)?.extraDonorsLabel }}:</span>
+        <mat-chip-set>
+          <mat-chip [removable]="true" (click)="openExtraDonorsSelection($event)" (removed)="clearExtraDonors()">
+            {{ currentFilters.extraDonorIds?.length }}
             <mat-icon matChipRemove>cancel</mat-icon>
           </mat-chip>
         </mat-chip-set>

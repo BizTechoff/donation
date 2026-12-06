@@ -8,6 +8,8 @@ import { openDialog } from 'common-ui-elements';
 import { GlobalFilterService, GlobalFilters, hasGlobalFilters } from '../../services/global-filter.service';
 import { Circle } from '../../../shared/entity/circle';
 import { User } from '../../../shared/entity/user';
+import { Donor } from '../../../shared/entity/donor';
+import { DonorSelectionModalComponent } from '../../routes/modals/donor-selection-modal/donor-selection-modal.component';
 import { DonorLevelService } from '../../services/donor-level.service';
 import { Campaign } from '../../../shared/entity/campaign';
 import { Country } from '../../../shared/entity/country';
@@ -18,7 +20,7 @@ import { UIToolsService } from '../../common/UIToolsService';
 import { TriStateFilter } from '../../../shared/enum/tri-state-filter';
 
 /** פילטרים גלובליים מרובי-ערכים מרשימה קבועה (חוג, דרגה, מתרים). */
-type MultiFilterKey = 'circleIds' | 'donorLevels' | 'fundraiserIds';
+type MultiFilterKey = 'circleIds' | 'donorLevels' | 'fundraiserIds' | 'extraDonorIds';
 
 @Component({
   selector: 'app-global-filters',
@@ -240,6 +242,7 @@ export class GlobalFiltersComponent implements OnInit, OnDestroy {
     if (filters.neighborhoodIds && filters.neighborhoodIds.length > 0) count += filters.neighborhoodIds.length;
     if (filters.targetAudienceIds && filters.targetAudienceIds.length > 0) count += filters.targetAudienceIds.length;
     count += (filters.circleIds?.length || 0) + (filters.donorLevels?.length || 0) + (filters.fundraiserIds?.length || 0);
+    if (filters.extraDonorIds?.length) count++;
     if (filters.dateFrom) count++;
     if (filters.dateTo) count++;
     if (filters.amountMin !== undefined) count++;
@@ -310,6 +313,33 @@ export class GlobalFiltersComponent implements OnInit, OnDestroy {
   async openFundraiserSelection(event: Event) {
     event.stopPropagation();
     await this.pickMany('fundraiserIds', this.i18n.terms.byFundraiser, this.fundraisers, f => f.id, f => f.name);
+  }
+
+  /**
+   * "לפי תורם" (ישראל 06.12.2026) - חלון בחירת התורמים הקיים (כמו בדוחות), מכל
+   * התורמים בלי הסינון הגלובלי. הנבחרים מתווספים לתוצאה - הכלל בשרת (getDonorIds).
+   */
+  async openExtraDonorsSelection(event: Event) {
+    event.stopPropagation();
+    this.menuTrigger?.closeMenu();
+    const selected = await openDialog(DonorSelectionModalComponent, (modal: DonorSelectionModalComponent) => {
+      modal.args = {
+        title: this.i18n.terms.byDonor,
+        multiSelect: true,
+        selectedIds: this.currentFilters.extraDonorIds || [],
+        ignoreGlobalFilters: true
+      };
+    });
+    if (Array.isArray(selected)) {
+      const ids = (selected as Donor[]).map(d => d.id);
+      await this.updateFilter('extraDonorIds', ids.length ? ids : undefined);
+    }
+    setTimeout(() => this.menuTrigger?.openMenu(), 100);
+  }
+
+  async clearExtraDonors(event?: Event) {
+    event?.stopPropagation();
+    await this.updateFilter('extraDonorIds', undefined);
   }
 
   async openDonorLevelSelection(event: Event) {

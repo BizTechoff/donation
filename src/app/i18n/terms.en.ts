@@ -1751,6 +1751,8 @@ export const termsEn = {
   donorLevels: 'Levels',
   byFundraiser: 'By Fundraiser',
   fundraisersLabel: 'Fundraisers',
+  byDonor: 'By Donor',
+  extraDonorsLabel: 'Added donors',
   byAmount: 'By Donation Amount',
   countries: 'Countries',
   cities: 'Cities',

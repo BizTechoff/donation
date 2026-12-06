@@ -54,6 +54,22 @@ export class GlobalFilterController {
    */
   @BackendMethod({ allowed: Allow.authenticated })
   static async getDonorIds(filters: GlobalFilters): Promise<string[] | undefined> {
+    const filtered = await GlobalFilterController.getFilteredDonorIds(filters);
+    return GlobalFilterController.withExtraDonors(filtered, filters?.extraDonorIds);
+  }
+
+  /**
+   * "לפי תורם" (ישראל 06.12.2026) - תורמים שנבחרו ידנית מתווספים לתוצאת הסינון
+   * ("או", לא "וגם"). אין סינון אחר - רק הם. המקום היחיד של הכלל.
+   */
+  private static withExtraDonors(filtered: string[] | undefined, extra?: string[]): string[] | undefined {
+    if (!extra?.length) return filtered;
+    if (filtered === undefined) return [...extra];
+    return [...new Set([...filtered, ...extra])];
+  }
+
+  /** הסינון עצמו - הצלבה בין כל הקריטריונים (ללא התורמים שנבחרו ידנית) */
+  private static async getFilteredDonorIds(filters: GlobalFilters): Promise<string[] | undefined> {
     if (!filters || Object.keys(filters).length === 0) {
       return undefined; // אין פילטרים - לא לסנן כלום
     }

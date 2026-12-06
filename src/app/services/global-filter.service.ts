@@ -8,6 +8,7 @@ import { Campaign } from '../../shared/entity/campaign';
 import { Country } from '../../shared/entity/country';
 import { TargetAudience } from '../../shared/entity/target-audience';
 import { Circle } from '../../shared/entity/circle';
+import { Donor } from '../../shared/entity/donor';
 import { DonorLevelService } from './donor-level.service';
 import { buildFileName } from '../../shared/utils/file-name-utils';
 import { amountRangeLabel, dateLabel, dateRangeLabel, namesLabel, searchLabel } from '../../shared/utils/filter-label-utils';
@@ -30,6 +31,7 @@ export interface GlobalFilters {
   circleIds?: string[];       // שלב ג׳ 6.2 - חוגי התורם (אחד מהם)
   donorLevels?: string[];     // שלב ג׳ 6.2 - דרגת התורם (אחת מהן), ערכי DonorLevels
   fundraiserIds?: string[];   // שלב ג׳ 9.2 - המתרים של התורם (אחד מהם), User.id
+  extraDonorIds?: string[];   // "לפי תורם" - תורמים שנבחרו ידנית ומתווספים לתוצאה (ישראל 06.12.2026)
 }
 
 /**
@@ -41,7 +43,7 @@ export function hasGlobalFilters(f: GlobalFilters | null | undefined): boolean {
   const any = (a?: unknown[]) => !!a && a.length > 0;
   const set = (v: unknown) => v !== undefined && v !== null;
   return any(f.campaignIds) || any(f.countryIds) || any(f.cityIds) || any(f.neighborhoodIds) ||
-    any(f.targetAudienceIds) || any(f.circleIds) || any(f.donorLevels) || any(f.fundraiserIds) ||
+    any(f.targetAudienceIds) || any(f.circleIds) || any(f.donorLevels) || any(f.fundraiserIds) || any(f.extraDonorIds) ||
     set(f.dateFrom) || set(f.dateTo) || set(f.amountMin) || set(f.amountMax) ||
     (!!f.isAnash && f.isAnash !== TriStateFilter.All) ||
     (!!f.isAlumni && f.isAlumni !== TriStateFilter.All);
@@ -346,7 +348,10 @@ console.log(`updateFilter: { key: ${key}, value: ${value} }`)
       audiences ? `קהל ${audiences}` : '',
       await namesOf(Circle, g.circleIds, c => c.name),
       namesLabel((g.donorLevels || []).map(l => this.donorLevels.label(l))),
-      await namesOf(User, g.fundraiserIds, u => u.name)
+      await namesOf(User, g.fundraiserIds, u => u.name),
+      (g.extraDonorIds?.length || 0) > 3
+        ? `${g.extraDonorIds!.length} תורמים נוספים`
+        : await namesOf(Donor, g.extraDonorIds, d => d.lastAndFirstName)
     ].filter(p => !!p);
   }
 }

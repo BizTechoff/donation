@@ -1749,6 +1749,8 @@ export const termsHe = {
   donorLevels: 'דרגות',
   byFundraiser: 'לפי מתרים',
   fundraisersLabel: 'מתרימים',
+  byDonor: 'לפי תורם',
+  extraDonorsLabel: 'תורמים נוספים',
   byAmount: 'לפי סכום תרומה',
   countries: 'מדינות',
   cities: 'ערים',
