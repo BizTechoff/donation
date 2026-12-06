@@ -111,13 +111,20 @@
   }
 }
 
+// יישור (ישראל 06.12.2026) - רשת של 3 עמודות ברוחב שווה, כל כפתור ממלא את התא
 .filter-buttons {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 16px;
 
   .filter-btn {
+    width: 100%;
+    min-width: 0;
+    padding: 0 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 13px;
     border-color: #667eea;
     color: #667eea;
@@ -149,14 +156,21 @@
     font-weight: 600;
     color: #667eea;
     white-space: nowrap;
-    min-width: 60px;
+    // רוחב קבוע לתווית - שתי השורות (אנ"ש / תלמידנו) מתחילות באותו קו (ישראל 06.12.2026)
+    width: 70px;
+    flex-shrink: 0;
   }
 
+  // שני הכפתורים בכל שורה ברוחב שווה, וזהה בין השורות
   mat-button-toggle-group {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     border-radius: 6px;
     overflow: hidden;
 
     ::ng-deep .mat-button-toggle {
+      width: 100%;
       font-size: 12px;
 
       &.mat-button-toggle-checked {
