@@ -138,7 +138,9 @@ export class DonorSelectionModalComponent implements OnInit, OnDestroy {
           pageSize: req.pageSize,
           excludeIds: this.args?.excludeIds,
           ignoreGlobalFilters: this.args?.ignoreGlobalFilters,
-          sortColumns: req.sort
+          sortColumns: req.sort,
+          // מי שסומן לפני הפתיחה - ראשון בדף 1; קבוע, כדי שהרשימה לא תזוז בזמן הסימון
+          pinnedIds: this.args?.multiSelect ? this.args?.selectedIds : undefined
         });
 
         this.availableDonors = data.donors;

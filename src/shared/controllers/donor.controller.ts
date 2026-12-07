@@ -255,15 +255,29 @@ export class DonorController {
     excludeIds?: string[];
     sortColumns?: Array<{ field: string; direction: 'asc' | 'desc' }>;
     ignoreGlobalFilters?: boolean;
+    /** התורמים שכבר סומנו כשהחלון נפתח - מוצגים ראשונים בדף 1 (בלי חיפוש),
+     *  ולא חוזרים בהמשך הרשימה (06.12.2026) */
+    pinnedIds?: string[];
   }): Promise<DonorSelectionPageData> {
-    const { search, page, pageSize, excludeIds, sortColumns, ignoreGlobalFilters } = params;
+    const { search, page, pageSize, sortColumns, ignoreGlobalFilters } = params;
+    const exclude = new Set(params.excludeIds || []);
+    const pinnedIds = search?.trim() ? [] : (params.pinnedIds || []).filter(id => !exclude.has(id));
+    const excludeIds = pinnedIds.length ? [...exclude, ...pinnedIds] : params.excludeIds;
 
     // excludeIds are applied at the SQL level in both queries below, so page
     // size, totalCount and select-all all agree. No in-memory post-filter.
     const donors = await DonorController.findFilteredDonors(search, undefined, page, pageSize, sortColumns, excludeIds, ignoreGlobalFilters);
-    const totalCount = await DonorController.countFilteredDonors(search, undefined, excludeIds, ignoreGlobalFilters);
+    let totalCount = await DonorController.countFilteredDonors(search, undefined, excludeIds, ignoreGlobalFilters);
 
-    const filteredDonors = donors;
+    let filteredDonors = donors;
+    if (pinnedIds.length) {
+      totalCount += pinnedIds.length;
+      if (page <= 1) {
+        const pinned = await remult.repo(Donor).find({ where: { id: { $in: pinnedIds } } });
+        pinned.sort((a, b) => (a.lastAndFirstName || '').localeCompare(b.lastAndFirstName || '', 'he'));
+        filteredDonors = [...pinned, ...donors];
+      }
+    }
 
     const donorIds = filteredDonors.map(d => d.id);
 
