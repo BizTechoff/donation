@@ -31,6 +31,8 @@ export interface GlobalFilters {
   circleIds?: string[];       // שלב ג׳ 6.2 - חוגי התורם (אחד מהם)
   donorLevels?: string[];     // שלב ג׳ 6.2 - דרגת התורם (אחת מהן), ערכי DonorLevels
   fundraiserIds?: string[];   // שלב ג׳ 9.2 - המתרים של התורם (אחד מהם), User.id
+  /** התאמה בין סוגי הסינון: 'all' (ברירת מחדל) - כל התנאים, 'any' - אחד מהתנאים (ישראל 07.12.2026) */
+  matchMode?: 'all' | 'any';
   extraDonorIds?: string[];   // "לפי תורם" - תורמים שנבחרו ידנית ומתווספים לתוצאה (ישראל 06.12.2026)
 }
 
@@ -332,6 +334,7 @@ console.log(`updateFilter: { key: ${key}, value: ${value} }`)
     if (g.donorLevels?.length) await this.donorLevels.load();
 
     return [
+      g.matchMode === 'any' ? 'אחד מהתנאים' : '',
       dateRangeLabel(g.dateFrom, g.dateTo),
       amountRangeLabel(g.amountMin, g.amountMax),
       searchLabel(g.searchTerm),

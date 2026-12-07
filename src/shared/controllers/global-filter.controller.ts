@@ -74,60 +74,33 @@ export class GlobalFilterController {
       return undefined; // אין פילטרים - לא לסנן כלום
     }
 
-    let donorIds: string[] | undefined = undefined;
-
-    timeStart('[GlobalFilter.getDonorIds] places');
-    const placeFiltered = await GlobalFilterController.getDonorIdsFromPlaces(filters);
-    timeEnd('[GlobalFilter.getDonorIds] places');
-    if (placeFiltered !== undefined) {
-      if (placeFiltered.length === 0) return [];
-      donorIds = placeFiltered;
-    }
-
-    const intersectWithSet = (current: string[] | undefined, next: string[]): string[] => {
+    // התאמה (ישראל 07.12.2026): "כל התנאים" (ברירת מחדל) - חיתוך בין סוגי הסינון;
+    // "אחד מהתנאים" - איחוד. הכלל היחיד לצירוף - כאן.
+    const anyMatch = filters.matchMode === 'any';
+    const combine = (current: string[] | undefined, next: string[]): string[] => {
       if (current === undefined) return next;
+      if (anyMatch) return [...new Set([...current, ...next])];
       const nextSet = new Set(next);
       return current.filter(id => nextSet.has(id));
     };
 
-    timeStart('[GlobalFilter.getDonorIds] targetAudience');
-    const audienceFiltered = await GlobalFilterController.getDonorIdsFromTargetAudience(filters);
-    timeEnd('[GlobalFilter.getDonorIds] targetAudience');
-    if (audienceFiltered !== undefined) {
-      donorIds = intersectWithSet(donorIds, audienceFiltered);
-      if (donorIds.length === 0) return [];
-    }
+    const steps: Array<[string, (f: GlobalFilters) => Promise<string[] | undefined>]> = [
+      ['places', f => GlobalFilterController.getDonorIdsFromPlaces(f)],
+      ['targetAudience', f => GlobalFilterController.getDonorIdsFromTargetAudience(f)],
+      ['campaigns', f => GlobalFilterController.getDonorIdsFromCampaigns(f)],
+      ['amountRange', f => GlobalFilterController.getDonorIdsFromAmountRange(f)],
+      ['anashAlumni', f => GlobalFilterController.getDonorIdsFromAnashAlumni(f)],
+      ['circlesLevels', f => GlobalFilterController.getDonorIdsFromDonorFields(f)]
+    ];
 
-    timeStart('[GlobalFilter.getDonorIds] campaigns');
-    const campaignFiltered = await GlobalFilterController.getDonorIdsFromCampaigns(filters);
-    timeEnd('[GlobalFilter.getDonorIds] campaigns');
-    if (campaignFiltered !== undefined) {
-      donorIds = intersectWithSet(donorIds, campaignFiltered);
-      if (donorIds.length === 0) return [];
-    }
-
-    timeStart('[GlobalFilter.getDonorIds] amountRange');
-    const amountFiltered = await GlobalFilterController.getDonorIdsFromAmountRange(filters);
-    timeEnd('[GlobalFilter.getDonorIds] amountRange');
-    if (amountFiltered !== undefined) {
-      donorIds = intersectWithSet(donorIds, amountFiltered);
-      if (donorIds.length === 0) return [];
-    }
-
-    timeStart('[GlobalFilter.getDonorIds] anashAlumni');
-    const anashAlumniFiltered = await GlobalFilterController.getDonorIdsFromAnashAlumni(filters);
-    timeEnd('[GlobalFilter.getDonorIds] anashAlumni');
-    if (anashAlumniFiltered !== undefined) {
-      donorIds = intersectWithSet(donorIds, anashAlumniFiltered);
-      if (donorIds.length === 0) return [];
-    }
-
-    timeStart('[GlobalFilter.getDonorIds] circlesLevels');
-    const circlesLevelsFiltered = await GlobalFilterController.getDonorIdsFromDonorFields(filters);
-    timeEnd('[GlobalFilter.getDonorIds] circlesLevels');
-    if (circlesLevelsFiltered !== undefined) {
-      donorIds = intersectWithSet(donorIds, circlesLevelsFiltered);
-      if (donorIds.length === 0) return [];
+    let donorIds: string[] | undefined = undefined;
+    for (const [name, step] of steps) {
+      timeStart(`[GlobalFilter.getDonorIds] ${name}`);
+      const ids = await step(filters);
+      timeEnd(`[GlobalFilter.getDonorIds] ${name}`);
+      if (ids === undefined) continue;
+      donorIds = combine(donorIds, ids);
+      if (!anyMatch && donorIds.length === 0) return [];
     }
 
     return donorIds;
@@ -161,7 +134,9 @@ export class GlobalFilterController {
       wheres.push(`d."fundraiserId" IN (${filters.fundraiserIds.map(escape).join(',')})`);
     }
 
-    const { rows } = await sqlDb.execute(`SELECT d."id" FROM "donors" d WHERE ${wheres.join(' AND ')}`);
+    // חוג / דרגה / מתרים - לפי מצב ההתאמה, כמו בין שאר סוגי הסינון
+    const join = filters.matchMode === 'any' ? ' OR ' : ' AND ';
+    const { rows } = await sqlDb.execute(`SELECT d."id" FROM "donors" d WHERE ${wheres.join(join)}`);
     return (rows as any[]).map(r => r.id).filter(Boolean);
   }
 

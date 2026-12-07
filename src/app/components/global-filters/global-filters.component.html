@@ -71,6 +71,15 @@
 
     <!-- Donor Type Filters (Anash / Alumni) -->
     <div class="donor-type-filter-section">
+      <!-- התאמה בין סוגי הסינון - כל התנאים / אחד מהתנאים (ישראל 07.12.2026) -->
+      <div class="donor-type-row">
+        <span class="section-label">{{ (i18n.terms$ | async)?.matchModeLabel }}:</span>
+        <mat-button-toggle-group [value]="currentFilters.matchMode || 'all'"
+                                 (change)="updateFilter('matchMode', $event.value === 'any' ? 'any' : undefined)">
+          <mat-button-toggle value="all">{{ (i18n.terms$ | async)?.matchAll }}</mat-button-toggle>
+          <mat-button-toggle value="any">{{ (i18n.terms$ | async)?.matchAny }}</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
       <div class="donor-type-row">
         <!-- {{currentFilters.isAnash}} | {{currentFilters.isAlumni}} -->
         <span class="section-label">אנ"ש:</span>
