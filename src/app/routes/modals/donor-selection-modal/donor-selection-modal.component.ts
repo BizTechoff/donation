@@ -105,7 +105,7 @@ export class DonorSelectionModalComponent implements OnInit, OnDestroy {
       debounceTime(300),
       takeUntil(this.destroy$)
     ).subscribe(async () => {
-      await this.loadDonors();
+      await this.table.reloadFromFirstPage();
       // חלון ה-busy לוקח את הפוקוס - מחזירים אותו לצד שבו הקלידו (150ms כמו ברשימת התורמים)
       setTimeout(() => this.searchInput?.restoreFocus(), 150);
     });
