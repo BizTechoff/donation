@@ -8,6 +8,9 @@ import { donorCountryCurrencyId } from '../../../../../shared/utils/donor-curren
 import { DonationMethodFields, donationMethodFields } from '../../../../../shared/utils/donation-method-fields'
 import { CurrencyType } from '../../../../../shared/type/currency.type'
 import { PayerService } from '../../../../services/payer.service'
+import { UIToolsService } from '../../../../common/UIToolsService'
+import { createDonationReminder } from '../../../../../shared/utils/donation-reminder'
+import { DonationReminderFieldComponent } from '../../../donation-reminder-field/donation-reminder-field.component'
 
 @Component({
   selector: 'app-donation-form-step',
@@ -55,7 +58,10 @@ export class DonationFormStepComponent implements OnInit, AfterViewInit {
 
   currencyList: CurrencyType[] = []
 
-  constructor(private payerService: PayerService) { }
+  /** פעמון התזכורת (סעיף 5) - נקרא אחרי שהתרומה נשמרה */
+  @ViewChild(DonationReminderFieldComponent) reminderField?: DonationReminderFieldComponent
+
+  constructor(private payerService: PayerService, private ui: UIToolsService) { }
   private defaultCashMethodId = ''
 
   ngAfterViewInit() {
@@ -174,13 +180,21 @@ export class DonationFormStepComponent implements OnInit, AfterViewInit {
 
   async save() {
     if (!this.canSave || this.saving) return
+    // הפעמון דולק עם מועד לא תקין - לפני השמירה, כדי שהתרומה לא תישמר בלי התזכורת
+    const reminderError = this.reminderField?.error
+    if (reminderError) {
+      this.errorMessage = reminderError
+      return
+    }
 
     this.saving = true
     this.errorMessage = ''
 
     try {
       if (this.donation) {
-        this.donationSaved.emit(await this.saveEdit(this.donation))
+        const edited = await this.saveEdit(this.donation)
+        await this.createReminderIfRequested(edited)
+        this.donationSaved.emit(edited)
         return
       }
       const donation = remult.repo(Donation).create({
@@ -202,11 +216,34 @@ export class DonationFormStepComponent implements OnInit, AfterViewInit {
       })
 
       const saved = await remult.repo(Donation).save(donation)
+      await this.createReminderIfRequested(saved)
       this.donationSaved.emit(saved)
     } catch (err: any) {
       this.errorMessage = err?.message || 'שגיאה בשמירת התרומה'
     } finally {
       this.saving = false
+    }
+  }
+
+  /**
+   * תזכורת מהפעמון, אחרי שהתרומה נשמרה. כישלון לא מבטל את התרומה (היא כבר
+   * נשמרה, ושמירה חוזרת הייתה יוצרת כפילות) - הודעה שנשארת גם במעבר מסך.
+   */
+  private async createReminderIfRequested(donation: Donation) {
+    const when = this.reminderField?.value
+    if (!when) return
+    try {
+      await createDonationReminder({
+        donationId: donation.id,
+        donorId: donation.donorId || this.donor.id,
+        donorName: `${this.donor.firstName || ''} ${this.donor.lastName || ''}`.trim(),
+        dueDate: when.dueDate,
+        dueTime: when.dueTime
+      })
+      this.ui.info('התזכורת נשמרה')
+    } catch (err: any) {
+      console.error('Donation reminder failed:', err?.message || err)
+      this.ui.error('התרומה נשמרה, אבל התזכורת לא נוספה - אפשר להוסיף אותה מכרטיס התרומה במחשב')
     }
   }
 

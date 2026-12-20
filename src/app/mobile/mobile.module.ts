@@ -14,6 +14,7 @@ import { MatDialogModule } from '@angular/material/dialog'
 import { MatButtonToggleModule } from '@angular/material/button-toggle'
 
 import { SharedComponentsModule } from '../shared/shared-components.module'
+import { DonationReminderFieldComponent } from './donation-reminder-field/donation-reminder-field.component'
 import { MobileRoutingModule } from './mobile-routing.module'
 import { MobileShellComponent } from './mobile-shell/mobile-shell.component'
 import { QuickDonationComponent } from './quick-donation/quick-donation.component'
@@ -32,6 +33,7 @@ import { DonorCompanyFieldComponent } from './donor-edit/donor-company-field/don
 
 @NgModule({
   declarations: [
+    DonationReminderFieldComponent,
     MobileShellComponent,
     QuickDonationComponent,
     DonorSelectStepComponent,

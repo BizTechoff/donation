@@ -1,0 +1,13 @@
+<div class="reminder-field" [class.on]="enabled">
+  <button type="button" class="bell-btn" (click)="toggle()" [attr.aria-pressed]="enabled" aria-label="תזכורת">
+    <mat-icon>{{ enabled ? 'notifications_active' : 'notifications_none' }}</mat-icon>
+    <span>{{ enabled ? 'תזכורת תיווצר עם השמירה' : 'הוספת תזכורת' }}</span>
+  </button>
+
+  @if (enabled) {
+    <div class="reminder-when">
+      <app-modern-dual-date-picker [(ngModel)]="dueDate"></app-modern-dual-date-picker>
+      <input type="time" class="time-input" [(ngModel)]="dueTime" step="300" aria-label="שעה">
+    </div>
+  }
+</div>
