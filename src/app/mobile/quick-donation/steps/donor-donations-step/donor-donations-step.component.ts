@@ -18,6 +18,8 @@ export class DonorDonationsStepComponent implements OnInit {
   @Output() back = new EventEmitter<void>()
   @Output() newDonation = new EventEmitter<Donor>()
   @Output() editDonation = new EventEmitter<Donation>()
+  /** "פרטי תורם" בכותרת - מעבר לכרטיס התורם */
+  @Output() viewDetails = new EventEmitter<Donor>()
 
   private static readonly PAGE_SIZE = 20
   donations: Donation[] = []

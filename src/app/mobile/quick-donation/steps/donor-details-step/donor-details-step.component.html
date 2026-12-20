@@ -357,11 +357,19 @@
     </div>
   }
 
-  <!-- Bottom Bar -->
+  <!-- Bottom Bar - חזרה, מעבר לתרומות התורם ותרומה חדשה (יעקב) -->
   <div class="bottom-bar">
     <button class="btn-back" (click)="back.emit()">
       <mat-icon>arrow_forward</mat-icon>
-      חזרה לרשימה
+      חזרה
+    </button>
+    <button class="btn-back" (click)="viewDonations.emit(donor)">
+      <mat-icon>receipt_long</mat-icon>
+      תרומות
+    </button>
+    <button class="btn-back btn-primary" (click)="newDonation.emit(donor)">
+      <mat-icon>add</mat-icon>
+      תרומה
     </button>
   </div>
 </div>

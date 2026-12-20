@@ -7,6 +7,9 @@
       <div class="donor-name">{{ donorName() }}</div>
       <div class="sub">תרומות</div>
     </div>
+    <button class="icon-btn" (click)="viewDetails.emit(donor)" aria-label="פרטי תורם">
+      <mat-icon>person</mat-icon>
+    </button>
     <button class="icon-btn money-plus" (click)="newDonation.emit(donor)" aria-label="תרומה חדשה">💰<span class="plus-badge">+</span></button>
   </div>
 

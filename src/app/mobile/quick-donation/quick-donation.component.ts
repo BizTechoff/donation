@@ -222,6 +222,15 @@ export class QuickDonationComponent implements OnInit, OnDestroy {
     this.go({ donorId: donor.id, mode: 'donations' }, true)
   }
 
+  /**
+   * מעבר בין פרטי התורם לתרומות שלו (יעקב) - שני מבטים על אותו תורם, לכן
+   * המעבר מחליף את הרשומה בהיסטוריה: Back/"חזרה" חוזרים למסך שלפניהם
+   * (החיפוש או המפה), ולא מקפצים הלוך-חזור בין השניים.
+   */
+  onSwitchDonorView(mode: 'details' | 'donations') {
+    this.go({ donorId: this.selectedDonor!.id, mode }, false)
+  }
+
   /** "+" ליד החיפוש - תורם חדש בלי כתובת */
   onAddDonor() {
     this.go({ mode: 'new-donor' }, true)

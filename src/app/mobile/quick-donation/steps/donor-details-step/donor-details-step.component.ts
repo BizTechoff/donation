@@ -17,6 +17,8 @@ export class DonorDetailsStepComponent implements OnInit {
   @Input() initialSection = ''
   @Output() back = new EventEmitter<void>()
   @Output() newDonation = new EventEmitter<Donor>()
+  /** "תרומות" בסרגל התחתון - מעבר לרשימת התרומות של התורם */
+  @Output() viewDonations = new EventEmitter<Donor>()
   @Output() sectionChange = new EventEmitter<string>()
   /** התורם אחרי עריכה - כדי שגם שאר המסכים (רשימת התרומות, הטופס) יראו את
    *  השם והחברה המעודכנים */

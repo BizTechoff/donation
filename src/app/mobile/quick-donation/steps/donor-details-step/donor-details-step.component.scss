@@ -304,8 +304,21 @@
 }
 
 .bottom-bar {
+  display: flex;
+  gap: 8px;
   padding-top: 12px;
   border-top: 1px solid #eee;
+
+  .btn-back {
+    flex: 1;
+    padding: 14px 6px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+  }
 }
 
 .btn-back {
