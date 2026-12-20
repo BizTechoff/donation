@@ -9,6 +9,8 @@ import { DonorPlace } from '../entity/donor-place';
 import { Place } from '../entity/place';
 import { calculateEffectiveAmount, calculatePaymentTotals, calculatePeriodsElapsed, isPaymentBased, isStandingOrder } from '../utils/donation-utils';
 import { DonorPhoneController } from './donor-phone.controller';
+import { distanceKm } from '../utils/city-matching';
+import { DonorNearbyRequest, NEARBY_MAX_RADIUS_KM } from '../type/donor-nearby.type';
 
 // ממשק לפילטרים מקומיים של המפה
 export interface MapFilters {
@@ -466,6 +468,29 @@ export class DonorMapController {
   static async getMapMarkers(mapFilters: MapFilters): Promise<MarkerData[]> {
     const intersectedIds = await DonorMapController.getIntersectedIds(mapFilters);
     return DonorMapController.buildMarkersFromIds(intersectedIds, mapFilters);
+  }
+
+  /**
+   * "תורמים סביבי" (סעיף 6) - מרקרים בתוך רדיוס מנקודה, מהקרוב לרחוק.
+   * אותו מקור כמו getMapMarkers (כולל הסינון הגלובלי של המשתמש); הסינון
+   * לפי מרחק בשרת, כך שללקוח יוצאים רק התורמים שבתוך הרדיוס.
+   */
+  @BackendMethod({ allowed: Allow.authenticated })
+  static async getNearbyMarkers(req: DonorNearbyRequest): Promise<MarkerData[]> {
+    const lat = Number(req?.lat);
+    const lng = Number(req?.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      throw new Error('Invalid center');
+    }
+    const radiusKm = Math.min(Math.max(Number(req?.radiusKm) || 0, 0.1), NEARBY_MAX_RADIUS_KM);
+
+    const intersectedIds = await DonorMapController.getIntersectedIds({});
+    const markers = await DonorMapController.buildMarkersFromIds(intersectedIds, {});
+    return markers
+      .map(m => ({ m, d: distanceKm(lat, lng, m.lat, m.lng) }))
+      .filter(x => x.d <= radiusKm)
+      .sort((a, b) => a.d - b.d)
+      .map(x => x.m);
   }
 
   /**

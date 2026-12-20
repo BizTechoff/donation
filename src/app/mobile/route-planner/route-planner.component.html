@@ -2,6 +2,31 @@
 
   <!-- Audience Selector -->
   <div class="audience-selector">
+    <!-- תורמים סביבי (סעיף 6) - מצב נוסף במקום קהל יעד -->
+    <button class="nearby-toggle" [class.active]="nearbyMode" (click)="toggleNearby()" title="תורמים סביבי">
+      <mat-icon>near_me</mat-icon>
+      <span>סביבי</span>
+    </button>
+
+    @if (nearbyMode) {
+      <mat-form-field appearance="outline" class="radius-field">
+        <mat-label>רדיוס</mat-label>
+        <mat-select [(value)]="nearbyRadiusKm" (selectionChange)="onNearbyRadiusChange()">
+          @for (r of nearbyRadiusOptions; track r) {
+            <mat-option [value]="r">{{ r }} ק"מ</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <button class="nearby-btn" [class.active]="pickingCenter" (click)="startPickCenter()" title="בחר מרכז על המפה">
+        <mat-icon>ads_click</mat-icon>
+        <span>בחר מרכז</span>
+      </button>
+      @if (nearbyCenterManual) {
+        <button class="nearby-btn icon-only" (click)="useMyLocationAsCenter()" [disabled]="locating" title="מרכז: המיקום הנוכחי">
+          <mat-icon>my_location</mat-icon>
+        </button>
+      }
+    } @else {
     <mat-form-field appearance="outline" class="audience-field">
       <mat-label>בחר קהל יעד</mat-label>
       <mat-select [(value)]="selectedAudienceId" (selectionChange)="onAudienceChange(true)">
@@ -13,6 +38,7 @@
         }
       </mat-select>
     </mat-form-field>
+    }
 
     @if (donors.length > 0 && !routeCalculated) {
       <button mat-flat-button class="route-btn" (click)="chooseStartPoint()" [disabled]="calculatingRoute || donors.length < 2">
@@ -74,14 +100,26 @@
         <mat-icon>{{ locating ? 'location_searching' : 'my_location' }}</mat-icon>
       </button>
 
-      @if (!selectedAudienceId && !loading) {
+      @if (pickingCenter) {
+        <div class="map-placeholder pick-hint">
+          <mat-icon>ads_click</mat-icon>
+          <p>לחץ על המפה לבחירת מרכז</p>
+        </div>
+      } @else if (nearbyMode && nearbyCenter && donors.length === 0 && !loading) {
+        <div class="map-placeholder">
+          <mat-icon>location_off</mat-icon>
+          <p>אין תורמים ברדיוס {{ nearbyRadiusKm }} ק"מ</p>
+        </div>
+      }
+
+      @if (!nearbyMode && !selectedAudienceId && !loading) {
         <div class="map-placeholder">
           <mat-icon>map</mat-icon>
           <p>בחר קהל יעד כדי להציג תורמים על המפה</p>
         </div>
       }
 
-      @if (selectedAudienceId && donors.length === 0 && !loading) {
+      @if (!nearbyMode && selectedAudienceId && donors.length === 0 && !loading) {
         <div class="map-placeholder">
           <mat-icon>location_off</mat-icon>
           <p>לא נמצאו תורמים עם כתובת בקהל יעד זה</p>

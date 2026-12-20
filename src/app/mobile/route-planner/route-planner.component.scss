@@ -19,11 +19,64 @@
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
+  flex-wrap: wrap; // מצב "סביבי" מוסיף כפתורים - שורה שנייה במסך צר
   background: white;
   border-bottom: 1px solid #e5e5e5;
 
   .audience-field {
     flex: 1;
+    font-size: 14px;
+
+    ::ng-deep .mat-mdc-form-field-subscript-wrapper {
+      display: none;
+    }
+
+    ::ng-deep .mdc-notched-outline {
+      border-radius: 10px;
+    }
+  }
+
+  // תורמים סביבי (סעיף 6)
+  .nearby-toggle,
+  .nearby-btn {
+    height: 44px;
+    padding: 0 10px;
+    border: 1px solid #c7cbe8;
+    border-radius: 10px;
+    background: #fff;
+    color: #667eea;
+    font-weight: 600;
+    font-size: 13px;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+
+    mat-icon {
+      font-size: 18px;
+      width: 18px;
+      height: 18px;
+    }
+
+    &.active {
+      background: #667eea;
+      border-color: #667eea;
+      color: #fff;
+    }
+
+    &.icon-only {
+      padding: 0 10px;
+    }
+
+    &:disabled {
+      opacity: .6;
+    }
+  }
+
+  .radius-field {
+    width: 96px;
+    flex: 0 0 auto;
     font-size: 14px;
 
     ::ng-deep .mat-mdc-form-field-subscript-wrapper {

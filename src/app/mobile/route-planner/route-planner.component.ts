@@ -9,6 +9,7 @@ import { MapNewDonorService } from '../../services/map-new-donor.service'
 import { UIToolsService } from '../../common/UIToolsService'
 import { User } from '../../../shared/entity/user'
 import { I18nService } from '../../i18n/i18n.service'
+import { NEARBY_DEFAULT_RADIUS_KM, NEARBY_RADIUS_OPTIONS_KM } from '../../../shared/type/donor-nearby.type'
 
 declare const google: any
 
@@ -30,6 +31,8 @@ let _mapSettingsCache: {
     visitedDonorIds: string[]
   }
   pendingOpenPopupDonorId?: string // פתח פופאפ לתורם זה כשהמפה נטענת
+  /** מצב "תורמים סביבי" - נשמר לסשן, כדי שחזרה מתרומה/פרטים תחזור אליו */
+  nearby?: { radiusKm: number; center?: { lat: number; lng: number } }
 } | null = null
 
 interface RouteStop {
@@ -88,6 +91,17 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
   routeLegs: { distance: string; duration: string; donorName: string }[] = []
 
   // User location
+  // "תורמים סביבי" (סעיף 6) - מצב נוסף על המסך, במקום קהל יעד
+  nearbyMode = false
+  nearbyRadiusKm = NEARBY_DEFAULT_RADIUS_KM
+  readonly nearbyRadiusOptions = NEARBY_RADIUS_OPTIONS_KM
+  /** מרכז החיפוש; manual = נבחר בלחיצה על המפה, אחרת המיקום הנוכחי */
+  nearbyCenter: { lat: number; lng: number } | null = null
+  nearbyCenterManual = false
+  pickingCenter = false
+  private nearbyCircle: any
+  private nearbyCenterMarker: any
+
   userLat: number | null = null
   userLng: number | null = null
 
@@ -127,8 +141,13 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
         orderBy: { name: 'asc' }
       })
 
+      // חזרה למצב "תורמים סביבי" אם היה פעיל בסשן
+      const savedNearby = _mapSettingsCache?.nearby
+      if (savedNearby) {
+        this.nearbyRadiusKm = savedNearby.radiusKm || NEARBY_DEFAULT_RADIUS_KM
+        await this.enterNearby(savedNearby.center)
+      } else if (this.selectedAudienceId) {
       // If we have a saved audience, auto-load its donors (route will be restored from there)
-      if (this.selectedAudienceId) {
         await this.onAudienceChange()
       }
     } finally {
@@ -154,7 +173,15 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
         centerLng: center?.lng()
       }
     } else if (_mapSettingsCache) {
+      delete _mapSettingsCache.nearby
       _mapSettingsCache.selectedAudienceId = this.selectedAudienceId || undefined
+    }
+    if (this.nearbyMode) {
+      if (!_mapSettingsCache) _mapSettingsCache = {}
+      _mapSettingsCache.nearby = {
+        radiusKm: this.nearbyRadiusKm,
+        center: this.nearbyCenterManual && this.nearbyCenter ? this.nearbyCenter : undefined
+      }
     }
     // Restore route state (with updated visited status)
     if (this.routeCalculated && savedRouteState) {
@@ -278,6 +305,9 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
       // Add long-press listener for creating new donor
       this.setupLongPressListener(maps)
 
+      // "תורמים סביבי" שנטען לפני שהמפה הייתה מוכנה
+      if (this.nearbyMode) this.drawNearbyArea(true)
+
       // If donors were loaded before map was ready, show them now
       if (this.donors.length > 0) {
         this.showMarkers()
@@ -291,7 +321,7 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
       }
 
       // Try to get user location (center on it when there is no saved position)
-      this.getUserLocation(!hasSavedCenter)
+      this.getUserLocation(!hasSavedCenter && !this.nearbyMode)
     } catch (err) {
       console.error('Failed to init map:', err)
     }
@@ -313,6 +343,10 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
     this.map.addListener('click', (e: any) => {
       if (e.latLng) {
         lastClickLatLng = { lat: e.latLng.lat(), lng: e.latLng.lng() }
+        if (this.pickingCenter) {
+          const picked = { lat: e.latLng.lat(), lng: e.latLng.lng() }
+          this.zone.run(() => this.setNearbyCenter(picked, true))
+        }
       }
     })
 
@@ -599,6 +633,141 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  // ===== "תורמים סביבי" (סעיף 6) =====
+
+  async toggleNearby() {
+    if (this.nearbyMode) await this.exitNearby()
+    else await this.enterNearby()
+  }
+
+  /** כניסה למצב: מרכז שנבחר ידנית (שחזור), או המיקום הנוכחי */
+  private async enterNearby(manualCenter?: { lat: number; lng: number }) {
+    this.nearbyMode = true
+    this.resetRouteView()
+    if (manualCenter) {
+      await this.setNearbyCenter(manualCenter, true)
+    } else {
+      await this.useMyLocationAsCenter()
+    }
+  }
+
+  private async exitNearby() {
+    this.nearbyMode = false
+    this.pickingCenter = false
+    this.nearbyCenter = null
+    this.nearbyCenterManual = false
+    this.clearNearbyArea()
+    this.resetRouteView()
+    if (_mapSettingsCache) delete _mapSettingsCache.nearby
+    // חזרה לקהל היעד שנבחר (כולל המסלול השמור שלו)
+    await this.onAudienceChange()
+  }
+
+  /** "בחר מרכז" - הלחיצה הבאה על המפה קובעת את המרכז */
+  startPickCenter() {
+    this.pickingCenter = !this.pickingCenter
+  }
+
+  async useMyLocationAsCenter() {
+    this.pickingCenter = false
+    this.locating = true
+    try {
+      const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error('no geolocation'))
+        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 })
+      })
+      this.userLat = pos.coords.latitude
+      this.userLng = pos.coords.longitude
+      this.showUserLocation()
+      await this.setNearbyCenter({ lat: this.userLat, lng: this.userLng }, false)
+    } catch {
+      // אין מיקום - המשתמש בוחר מרכז על המפה
+      this.ui.error('לא ניתן לקבל מיקום. לחץ על המפה לבחירת מרכז.')
+      this.pickingCenter = true
+    } finally {
+      this.locating = false
+    }
+  }
+
+  private async setNearbyCenter(center: { lat: number; lng: number }, manual: boolean) {
+    this.nearbyCenter = center
+    this.nearbyCenterManual = manual
+    this.pickingCenter = false
+    await this.loadNearbyDonors()
+  }
+
+  async onNearbyRadiusChange() {
+    await this.loadNearbyDonors()
+  }
+
+  private async loadNearbyDonors() {
+    if (!this.nearbyMode || !this.nearbyCenter) return
+    this.resetRouteView()
+    this.loading = true
+    try {
+      this.donors = await DonorMapController.getNearbyMarkers({
+        lat: this.nearbyCenter.lat,
+        lng: this.nearbyCenter.lng,
+        radiusKm: this.nearbyRadiusKm
+      })
+      this.showMarkers()
+      this.drawNearbyArea(true)
+      this.tryOpenPendingPopup()
+    } catch (err) {
+      console.error('[RoutePlanner] nearby load failed:', err)
+      this.ui.error('טעינת התורמים נכשלה')
+    } finally {
+      this.loading = false
+    }
+  }
+
+  /** עיגול הרדיוס וסמן המרכז; fit - התאמת המפה לעיגול */
+  private drawNearbyArea(fit: boolean) {
+    this.clearNearbyArea()
+    if (!this.map || !this.nearbyCenter) return
+    const maps = this.geoService.getGoogleMaps()
+    this.nearbyCircle = new maps.Circle({
+      map: this.map,
+      center: this.nearbyCenter,
+      radius: this.nearbyRadiusKm * 1000,
+      strokeColor: '#667eea',
+      strokeOpacity: 0.8,
+      strokeWeight: 2,
+      fillColor: '#667eea',
+      fillOpacity: 0.08,
+      clickable: false
+    })
+    if (this.nearbyCenterManual) {
+      this.nearbyCenterMarker = new maps.Marker({
+        position: this.nearbyCenter,
+        map: this.map,
+        title: 'מרכז החיפוש',
+        zIndex: 998
+      })
+    }
+    if (fit) this.map.fitBounds(this.nearbyCircle.getBounds())
+  }
+
+  private clearNearbyArea() {
+    this.nearbyCircle?.setMap(null)
+    this.nearbyCircle = null
+    this.nearbyCenterMarker?.setMap(null)
+    this.nearbyCenterMarker = null
+  }
+
+  /** ניקוי תצוגת המסלול בלבד - בלי לגעת במסלול השמור של קהל היעד */
+  private resetRouteView() {
+    this.routeCalculated = false
+    this.routeStops = []
+    this.routeLegs = []
+    this.routeTotalDistance = ''
+    this.routeTotalDuration = ''
+    this.startDonor = null
+    this.routePolylines.forEach(p => p.setMap(null))
+    this.routePolylines = []
+    if (_mapSettingsCache?.routeState) delete _mapSettingsCache.routeState
+  }
+
   private clearMarkers() {
     this.googleMarkers.forEach(m => m.setMap(null))
     this.googleMarkers = []
@@ -611,6 +780,7 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.userLocationMarker) {
       this.userLocationMarker.setMap(null)
     }
+    this.clearNearbyArea()
   }
 
   private showMarkers() {
@@ -1014,7 +1184,8 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
       legs: { distanceMeters: number; durationSeconds: number }[]
     }
   ) {
-    if (!this.selectedAudienceId) return
+    // מסלול של "תורמים סביבי" לא נשמר על קהל היעד
+    if (!this.selectedAudienceId || this.nearbyMode) return
 
     try {
       const audience = await remult.repo(TargetAudience).findId(this.selectedAudienceId)
@@ -1219,8 +1390,8 @@ export class RoutePlannerComponent implements OnInit, AfterViewInit, OnDestroy {
     if (_mapSettingsCache?.routeState) {
       delete _mapSettingsCache.routeState
     }
-    // Clear route from database
-    if (this.selectedAudienceId) {
+    // Clear route from database (לא במצב "תורמים סביבי" - שם המסלול לא שייך לקהל)
+    if (this.selectedAudienceId && !this.nearbyMode) {
       try {
         const audience = await remult.repo(TargetAudience).findId(this.selectedAudienceId)
         if (audience && audience.routeData) {
