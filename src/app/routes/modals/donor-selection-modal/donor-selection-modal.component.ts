@@ -58,6 +58,7 @@ export class DonorSelectionModalComponent implements OnInit, OnDestroy {
   donorPhoneMap = new Map<string, string>();
   donorMobileMap = new Map<string, string>(); // item 18
   donorPlaceMap = new Map<string, Place>();
+  donorAddressMap = new Map<string, string>();
 
   filterText = '';
 
@@ -149,7 +150,10 @@ export class DonorSelectionModalComponent implements OnInit, OnDestroy {
         this.donorEmailMap = new Map(Object.entries(data.donorEmailMap));
         this.donorPhoneMap = new Map(Object.entries(data.donorPhoneMap));
         this.donorMobileMap = new Map(Object.entries(data.donorMobileMap || {}));
-        this.donorPlaceMap = new Map(Object.entries(data.donorPlaceMap));
+        // הידרציה - מה-BackendMethod מגיע JSON בלי מתודות
+        this.donorPlaceMap = new Map(Object.entries(data.donorPlaceMap).map(([id, p]) => [id, Place.from(p)!]));
+        // הכתובת לתצוגה מהכלל המשותף (מספר בית לפני הרחוב ב-GB/US/CA), לא מ-fullAddress השמור
+        this.donorAddressMap = new Map([...this.donorPlaceMap].map(([id, p]) => [id, p.getDisplayAddress() || p.fullAddress || '']));
 
         // Merge any newly-seen pre-selected donors into selectedDonors
         if (this.selectedDonorIds.size > 0) {
@@ -192,6 +196,10 @@ export class DonorSelectionModalComponent implements OnInit, OnDestroy {
 
   getDonorMobile(donorId: string): string {
     return this.donorMobileMap.get(donorId) || '';
+  }
+
+  getDonorAddress(donorId: string): string {
+    return this.donorAddressMap.get(donorId) || '';
   }
 
   getDonorPlace(donorId: string): Place | undefined {

@@ -52,7 +52,7 @@
             <td class="cell-ellipsis cell-phone" [title]="getDonorMobile(donor.id)">{{ getDonorMobile(donor.id) }}</td>
             <td class="cell-ellipsis" [title]="getDonorEmail(donor.id)"
                 [appMailto]="getDonorEmail(donor.id)">{{ getDonorEmail(donor.id) }}</td>
-            <td class="donor-address-cell cell-ellipsis" [title]="getDonorPlace(donor.id)?.fullAddress || '-'">{{ getDonorPlace(donor.id)?.fullAddress || '-' }}</td>
+            <td class="donor-address-cell cell-ellipsis" [title]="getDonorAddress(donor.id) || '-'">{{ getDonorAddress(donor.id) || '-' }}</td>
           </tr>
           <tr *ngIf="paginatedDonors.length === 0">
             <td [attr.colspan]="args.multiSelect ? 6 : 5" class="no-data">{{ (i18n.terms$ | async)?.noDonorsFound }}</td>
