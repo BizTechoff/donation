@@ -33,6 +33,7 @@
       label="כתובת מגורים"
       placeholder="הקלד כתובת..."
       [place]="place"
+      [saveDetailsOnChange]="false"
       (placeChange)="onPlaceChange($event)">
     </app-osm-address-input>
   </div>

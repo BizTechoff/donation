@@ -8,6 +8,8 @@ import { DonorNote } from '../entity/donor-note'
 import { DonorReceptionHour } from '../entity/donor-reception-hour'
 import { DonorRelation } from '../entity/donor-relation'
 import { DonorCardRelated, DonorNames } from '../type/donor-save.type'
+import { Place } from '../entity/place'
+import { savePlaceEdits } from './place-from-geo'
 
 /**
  * שמירת תורם - המודול האחד ששומר תורם, כתובות וחברות: הכרטיס המלא במחשב
@@ -83,20 +85,25 @@ export async function saveDonorNames(donorId: string, names: DonorNames): Promis
 }
 
 /**
- * כתובת - הכתובת עצמה (Place) כבר נשמרה בשדה הכתובת של הפלטפורמה.
+ * כתובת - הכתובת עצמה (Place) נוצרה בשדה הכתובת של הפלטפורמה כשנבחרה;
+ * עריכת הפרטים שלה (רחוב, מספר...) נשמרת רק כאן, בלחיצה על "שמור".
  * עם donorPlaceId - מחליף את הכתובת בשורה הקיימת של אותו תורם; בלי - מוסיף
  * כתובת. רק כשאין לתורם אף כתובת פעילה היא נשמרת ככתובת "בית" ראשית, כמו
  * תורם חדש (createDonorBasic) - כי DonorPlace.getPrimaryFromList רואה גם
  * כתובת "בית" או הכתובת הפעילה הראשונה כראשית, גם בלי הסימון.
  */
-export async function saveDonorAddress(donorId: string, placeId: string, donorPlaceId?: string): Promise<DonorPlace> {
+export async function saveDonorAddress(donorId: string, place: Place, donorPlaceId?: string): Promise<DonorPlace> {
+  if (!place?.id) throw new Error('יש לבחור כתובת מהרשימה')
+  const placeId = place.id
   const repo = remult.repo(DonorPlace)
   if (donorPlaceId) {
     const donorPlace = await repo.findId(donorPlaceId)
     if (!donorPlace || donorPlace.donorId !== donorId) throw new Error('הכתובת לא נמצאה')
+    await savePlaceEdits(place)
     donorPlace.placeId = placeId
     return await repo.save(donorPlace)
   }
+  await savePlaceEdits(place)
   const isFirst = (await repo.count({ donorId, isActive: true })) === 0
   return await repo.save(repo.create({
     donorId,

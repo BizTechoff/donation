@@ -8,6 +8,7 @@ import { PhoneCountryOption } from '../../../../common/phone-input/phone-input.c
 import { loadPhoneCountryOptions } from '../../../../common/phone-input/phone-country-options'
 import { PhoneType } from '../../../../../shared/enum/phone-type'
 import { ANONYMOUS_LAST_NAME, createDonorBasic } from '../../../../../shared/utils/donor-create'
+import { savePlaceEdits } from '../../../../../shared/utils/place-from-geo'
 
 /**
  * תורם חדש במובייל - טופס קצר: שם, טלפון, וכתובת כשמגיעים מנקודה במפה.
@@ -31,7 +32,8 @@ export class DonorNewStepComponent implements OnInit {
   lastName = ''
   phoneNumber = ''
   private phoneDescription = ''
-  /** הכתובת בשדה הכתובת - מהמפה, או שנבחרה ידנית; השדה שומר אותה במסד בעצמו */
+  /** הכתובת בשדה הכתובת - מהמפה, או שנבחרה ידנית. השדה יוצר אותה במסד כשנבחרה;
+   *  עריכת הפרטים שלה (רחוב, מספר...) נשמרת רק ב"שמור" (savePlaceEdits) */
   place?: Place
   saving = false
   errorMessage = ''
@@ -66,6 +68,7 @@ export class DonorNewStepComponent implements OnInit {
     this.saving = true
     this.errorMessage = ''
     try {
+      await savePlaceEdits(this.place)
       const donor = await createDonorBasic({
         firstName: this.firstName,
         lastName: this.lastName,

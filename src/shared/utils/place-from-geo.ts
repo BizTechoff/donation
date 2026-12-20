@@ -78,3 +78,17 @@ export async function savePlaceFromGeo(
   }
   return await Place.findOrCreate(placeData, remult.repo(Place))
 }
+
+/**
+ * שמירת עריכה של פרטי הכתובת (רחוב, מספר, דירה...) מהשדה - נקראת מ"שמור" של
+ * המסך, ולא בכל שינוי בשדה (saveDetailsOnChange=false). בלי שינוי - לא שומר
+ * כלום. הכתובת המלאה מחושבת מחדש מהפרטים, כמו ששדה הכתובת עושה, כדי שגם שינוי
+ * שלא הספיק לעבור (change) ייכנס אליה.
+ */
+export async function savePlaceEdits(place?: Place): Promise<Place | undefined> {
+  if (!place?.id) return place
+  const repo = remult.repo(Place)
+  if (!repo.getEntityRef(place).wasChanged()) return place
+  place.fullAddress = Place.from(place)?.getDisplayAddress() || place.fullAddress || ''
+  return await repo.save(place)
+}

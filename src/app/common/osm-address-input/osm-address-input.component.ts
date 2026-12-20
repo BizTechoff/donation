@@ -59,6 +59,12 @@ export class OsmAddressInputComponent implements ControlValueAccessor, OnDestroy
   @Input() required: boolean = false;
   @Input() disabled: boolean = false;
   @Input() place?: Place; // The Place entity this component is bound to
+  /**
+   * true (ברירת המחדל, כמו היום במחשב) - כל שינוי בפרטי הכתובת (רחוב, מספר,
+   * דירה...) נשמר מיד במסד. false - השינוי נשאר בזיכרון ונשמר רק ב"שמור" של
+   * המסך, דרך savePlaceEdits (shared/utils/place-from-geo). המובייל עובד כך.
+   */
+  @Input() saveDetailsOnChange = true;
 
   @Output() placeChange = new EventEmitter<Place | undefined>();
 
@@ -329,9 +335,9 @@ export class OsmAddressInputComponent implements ControlValueAccessor, OnDestroy
     this.searchValue = this.place.fullAddress;
     this.onChange(this.searchValue);
 
-    // שמירת השינויים ל-DB
+    // שמירת השינויים ל-DB - רק כשהמסך לא שומר בעצמו ב"שמור"
     try {
-      if (this.place.id) {
+      if (this.saveDetailsOnChange && this.place.id) {
         this.place = await remult.repo(Place).save(this.place);
         console.log('Place saved to DB:', this.place);
       }
