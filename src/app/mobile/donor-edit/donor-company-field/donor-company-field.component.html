@@ -1,0 +1,28 @@
+<div class="company-field">
+  <mat-icon class="company-icon">business</mat-icon>
+  <div class="company-names">
+    @for (c of donorCompanies; track c.id) {
+      <span class="company-chip">{{ c.name }}</span>
+    } @empty {
+      <span class="company-empty">ללא חברה</span>
+    }
+  </div>
+  <button type="button" class="add-btn" [disabled]="saving" (click)="openPicker()" aria-label="הוספת חברה">
+    @if (saving) { <mat-spinner diameter="18"></mat-spinner> } @else { <mat-icon>add</mat-icon> }
+  </button>
+</div>
+@if (errorMessage) {
+  <div class="error-message">{{ errorMessage }}</div>
+}
+
+<app-search-select
+  [showField]="false"
+  [showEmptyOption]="false"
+  [(ngModel)]="pickedId"
+  (ngModelChange)="onPick($event)"
+  [options]="options"
+  emptyLabel="ללא"
+  searchPlaceholder="חיפוש חברה לפי שם או ח&quot;פ"
+  createLabel="חברה חדשה"
+  (create)="onCreate($event)">
+</app-search-select>

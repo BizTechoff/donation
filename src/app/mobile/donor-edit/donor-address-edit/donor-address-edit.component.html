@@ -1,0 +1,22 @@
+<div class="edit-form">
+  <div class="form-group">
+    <label class="form-label">{{ donorPlace ? 'עריכת כתובת' : 'כתובת חדשה' }}</label>
+    <app-osm-address-input
+      label="כתובת"
+      placeholder="הקלד כתובת..."
+      [place]="place"
+      (placeChange)="onPlaceChange($event)">
+    </app-osm-address-input>
+  </div>
+
+  @if (errorMessage) {
+    <div class="error-message">{{ errorMessage }}</div>
+  }
+
+  <div class="form-actions">
+    <button type="button" class="btn-secondary" (click)="cancel.emit()">ביטול</button>
+    <button type="button" class="btn-primary" [disabled]="saving" (click)="save()">
+      @if (saving) { <mat-spinner diameter="18"></mat-spinner> } @else { שמור }
+    </button>
+  </div>
+</div>

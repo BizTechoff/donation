@@ -1,6 +1,7 @@
 import { UserNameService } from '../../../services/user-name.service';
 import { DonorLevelService } from '../../../services/donor-level.service';
 import { applyNewDonorDefaults } from '../../../../shared/utils/donor-create';
+import { saveDonorCard } from '../../../../shared/utils/donor-save';
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { BusyService, DialogConfig, openDialog } from 'common-ui-elements';
@@ -497,59 +498,16 @@ export class DonorDetailsModalComponent implements OnInit {
       }
 
       const wasNew = this.isNewDonor;
-      await remult.repo(Donor).save(this.donor);
-
-      // Save all related entities (new and modified) - Unit of Work Pattern
-      if (this.donor.id) {
-        // Save donor events
-        for (const donorEvent of this.donorEvents) {
-          donorEvent.donorId = this.donor.id;
-          await this.donorEventRepo.save(donorEvent);
-          // No need to update ID back as donorEvent is saved directly
-        }
-
-        // Sync reminders for all donor events
-        // Reload donor to get instance with BackendMethod
-        const donorWithMethods = await remult.repo(Donor).findId(this.donor.id);
-        if (donorWithMethods) {
-          await donorWithMethods.syncDonorEventReminders();
-        }
-
-
-        // Save donor contacts
-        for (const donorContact of this.donorContacts) {
-          donorContact.donorId = this.donor.id;
-          await this.donorContactRepo.save(donorContact);
-          // No need to update ID back as donorContact is saved directly
-        }
-
-        // Save donor places
-        for (const donorPlace of this.donorPlaces) {
-          donorPlace.donorId = this.donor.id;
-          await this.donorPlaceRepo.save(donorPlace);
-        }
-
-        // Save donor notes
-        for (const donorNote of this.donorNotes) {
-          donorNote.donorId = this.donor.id;
-          await this.donorNoteRepo.save(donorNote);
-        }
-
-        // Save reception hours (only if both times are filled)
-        for (const receptionHour of this.donorReceptionHours) {
-          if (receptionHour.startTime && receptionHour.endTime) {
-            receptionHour.donorId = this.donor.id;
-            await this.donorReceptionHourRepo.save(receptionHour);
-          }
-        }
-
-        // Save donor relations (family relationships)
-        for (const donorRelation of this.donorRelations) {
-          await this.donorRelationRepo.save(donorRelation);
-        }
-
-        console.log('Saved all donor relations using Unit of Work pattern');
-      }
+      // התורם וכל הרשומות הקשורות - במודול המשותף shared/utils/donor-save
+      await saveDonorCard(this.donor, {
+        events: this.donorEvents,
+        contacts: this.donorContacts,
+        places: this.donorPlaces,
+        notes: this.donorNotes,
+        receptionHours: this.donorReceptionHours,
+        relations: this.donorRelations
+      });
+      console.log('Saved all donor relations using Unit of Work pattern');
 
       this.changed = this.changed || wasNew || this.hasChanges();
 

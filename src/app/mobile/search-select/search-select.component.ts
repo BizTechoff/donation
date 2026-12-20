@@ -1,4 +1,4 @@
-import { Component, ElementRef, Input, ViewChild, forwardRef } from '@angular/core'
+import { Component, ElementRef, EventEmitter, Input, Output, ViewChild, forwardRef } from '@angular/core'
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms'
 
 /** פריט לבחירה - label מוצג, hint (למשל קוד בנק) מוצג קטן ונכלל בחיפוש */
@@ -24,6 +24,17 @@ export class SearchSelectComponent implements ControlValueAccessor {
   /** הטקסט כשלא נבחר כלום, וגם האפשרות "ללא" ברשימה */
   @Input() emptyLabel = 'בחר'
   @Input() searchPlaceholder = 'חיפוש...'
+  /**
+   * אופציונלי - כשמוגדר, מוצגת שורת "הוספה" עם הטקסט שבחיפוש כשאין לו התאמה
+   * מדויקת (למשל חברה חדשה). הלחיצה שולחת את הטקסט ב-create; ההוספה עצמה
+   * אצל מי שמשתמש ברכיב.
+   */
+  @Input() createLabel = ''
+  /** false - בלי השדה עצמו; את החלון פותח מי שמשתמש ברכיב (openPanel) */
+  @Input() showField = true
+  /** false - בלי שורת "ללא" (emptyLabel) ברשימה, למשל בבחירה להוספה בלבד */
+  @Input() showEmptyOption = true
+  @Output() create = new EventEmitter<string>()
   @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>
 
   value = ''
@@ -43,6 +54,23 @@ export class SearchSelectComponent implements ControlValueAccessor {
     if (!term) return this.options
     return this.options.filter(o =>
       o.label.toLowerCase().includes(term) || (o.hint || '').toLowerCase().includes(term))
+  }
+
+  /** הטקסט להוספה - רק כשיש createLabel, ואין אפשרות בדיוק באותו שם או hint */
+  get createTerm(): string {
+    const term = this.search.trim()
+    if (!this.createLabel || !term) return ''
+    const lower = term.toLowerCase()
+    const same = (v?: string) => (v || '').trim().toLowerCase() === lower
+    return this.options.some(o => same(o.label) || same(o.hint)) ? '' : term
+  }
+
+  requestCreate() {
+    const term = this.createTerm
+    if (!term) return
+    this.open = false
+    this.onTouched()
+    this.create.emit(term)
   }
 
   openPanel() {

@@ -26,6 +26,9 @@ import { DonorDonationsStepComponent } from './quick-donation/steps/donor-donati
 import { DonorNewStepComponent } from './quick-donation/steps/donor-new-step/donor-new-step.component'
 import { SearchSelectComponent } from './search-select/search-select.component'
 import { RoutePlannerComponent } from './route-planner/route-planner.component'
+import { DonorNamesEditComponent } from './donor-edit/donor-names-edit/donor-names-edit.component'
+import { DonorAddressEditComponent } from './donor-edit/donor-address-edit/donor-address-edit.component'
+import { DonorCompanyFieldComponent } from './donor-edit/donor-company-field/donor-company-field.component'
 
 @NgModule({
   declarations: [
@@ -39,7 +42,10 @@ import { RoutePlannerComponent } from './route-planner/route-planner.component'
     DonorDonationsStepComponent,
     DonorNewStepComponent,
     SearchSelectComponent,
-    RoutePlannerComponent
+    RoutePlannerComponent,
+    DonorNamesEditComponent,
+    DonorAddressEditComponent,
+    DonorCompanyFieldComponent
   ],
   imports: [
     CommonModule,

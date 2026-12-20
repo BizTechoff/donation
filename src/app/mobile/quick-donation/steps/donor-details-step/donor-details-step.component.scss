@@ -334,3 +334,43 @@
     height: 18px;
   }
 }
+
+// עריכה בכרטיס (יעקב, סעיפים 4 ו-7) - הטפסים עצמם ב-mobile/donor-edit
+.edit-btn {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #f0f2fb;
+  color: #667eea;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.add-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 10px;
+  border: 1px dashed #667eea;
+  border-radius: 12px;
+  background: white;
+  color: #667eea;
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.error-text {
+  color: #c62828;
+}

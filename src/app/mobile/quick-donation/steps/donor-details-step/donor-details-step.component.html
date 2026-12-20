@@ -39,7 +39,17 @@
 
       <!-- Personal Info -->
       @if (activeSection === 'personal') {
+        @if (editingNames) {
+          <app-donor-names-edit [donor]="donor" (saved)="onNamesSaved($event)" (cancel)="editingNames = false"></app-donor-names-edit>
+        }
         <div class="info-card">
+          @if (!editingNames) {
+            <div class="card-title">
+              שם
+              <button type="button" class="edit-btn" (click)="editingNames = true" aria-label="עריכת שם">
+                <mat-icon>edit</mat-icon>
+              </button>
+            </div>
           @if (donor.title) {
             <div class="info-row">
               <span class="info-label">תואר</span>
@@ -54,12 +64,21 @@
             <span class="info-label">שם משפחה</span>
             <span class="info-value">{{ donor.lastName }}</span>
           </div>
+          @if (donor.firstNameEnglish || donor.lastNameEnglish) {
+            <div class="info-row">
+              <span class="info-label">שם באנגלית</span>
+              <span class="info-value dir-ltr">{{ donor.firstNameEnglish }} {{ donor.lastNameEnglish }}</span>
+            </div>
+          }
+          }
           @if (donor.nickname) {
             <div class="info-row">
               <span class="info-label">כינוי</span>
               <span class="info-value">{{ donor.nickname }}</span>
             </div>
           }
+          <div class="info-divider"></div>
+          <app-donor-company-field [donor]="donor" [companies]="companies" (companyAdded)="onCompanyAdded($event)"></app-donor-company-field>
           <!-- Phones -->
           @if (getPhones().length > 0) {
             <div class="info-divider"></div>
@@ -92,12 +111,29 @@
 
       <!-- Address -->
       @if (activeSection === 'address') {
+        @if (addressReloadError) {
+          <div class="empty-state error-text">{{ addressReloadError }}</div>
+        }
+        @if (editingPlaceId === 'new') {
+          <app-donor-address-edit [donorId]="donor.id" (saved)="onAddressSaved()" (cancel)="editingPlaceId = ''"></app-donor-address-edit>
+        } @else {
+          <button type="button" class="add-row-btn" (click)="editingPlaceId = 'new'">
+            <mat-icon>add_location_alt</mat-icon>
+            הוספת כתובת
+          </button>
+        }
         @if (getActivePlaces().length > 0) {
           @for (dp of getActivePlaces(); track dp.id) {
+            @if (editingPlaceId === dp.id) {
+              <app-donor-address-edit [donorId]="donor.id" [donorPlace]="dp" (saved)="onAddressSaved()" (cancel)="editingPlaceId = ''"></app-donor-address-edit>
+            } @else {
             <div class="info-card">
               <div class="card-title">
                 {{ dp.addressType?.name || dp.description || 'כתובת' }}
                 @if (dp.isPrimary) { <span class="primary-badge">ראשית</span> }
+                <button type="button" class="edit-btn" (click)="editingPlaceId = dp.id" aria-label="עריכת כתובת">
+                  <mat-icon>edit</mat-icon>
+                </button>
               </div>
               @if (dp.place) {
                 @if (dp.place.street) {
@@ -144,8 +180,9 @@
                 }
               }
             </div>
+            }
           }
-        } @else {
+        } @else if (editingPlaceId !== 'new') {
           <div class="empty-state">אין כתובות רשומות</div>
         }
       }

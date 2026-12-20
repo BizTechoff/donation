@@ -1,0 +1,81 @@
+// טופס עריכה בכרטיס התורם במובייל - עיצוב אחד לכל רכיבי donor-edit,
+// באותו מראה כמו טופס התורם החדש (donor-new-step)
+.edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #e3e6f5;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #555;
+}
+
+.form-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  font-size: 16px; // 16px - בלי זום אוטומטי באייפון
+  font-family: inherit;
+  background: white;
+
+  &:focus {
+    outline: none;
+    border-color: #667eea;
+  }
+
+  &.dir-ltr {
+    direction: ltr;
+    text-align: left;
+  }
+}
+
+.error-message {
+  color: #c62828;
+  font-size: 14px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 10px;
+
+  button {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    border: none;
+  }
+
+  .btn-secondary {
+    background: #f0f2fb;
+    color: #667eea;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+
+    &:disabled {
+      opacity: 0.6;
+    }
+  }
+}

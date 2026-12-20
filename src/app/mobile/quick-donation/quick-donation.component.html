@@ -21,7 +21,8 @@
       [initialSection]="detailsTab"
       (back)="onBackFromDetails()"
       (newDonation)="onNewDonationFromDetails($event)"
-      (sectionChange)="onDetailsSection($event)">
+      (sectionChange)="onDetailsSection($event)"
+      (donorChange)="selectedDonor = $event">
     </app-donor-details-step>
   } @else {
 

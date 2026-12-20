@@ -1,7 +1,9 @@
-<button type="button" class="ss-field" [class.empty]="!value" [disabled]="disabled" (click)="openPanel()">
-  <span class="ss-text">{{ selectedLabel || emptyLabel }}</span>
-  <mat-icon class="ss-arrow">expand_more</mat-icon>
-</button>
+@if (showField) {
+  <button type="button" class="ss-field" [class.empty]="!value" [disabled]="disabled" (click)="openPanel()">
+    <span class="ss-text">{{ selectedLabel || emptyLabel }}</span>
+    <mat-icon class="ss-arrow">expand_more</mat-icon>
+  </button>
+}
 
 @if (open) {
   <div class="ss-backdrop" (click)="close()"></div>
@@ -14,14 +16,23 @@
       </button>
     </div>
     <div class="ss-list">
-      <button type="button" class="ss-option none" [class.selected]="!value" (click)="choose('')">{{ emptyLabel }}</button>
+      @if (showEmptyOption) {
+        <button type="button" class="ss-option none" [class.selected]="!value" (click)="choose('')">{{ emptyLabel }}</button>
+      }
+      @if (createTerm) {
+        <button type="button" class="ss-option create" (click)="requestCreate()">
+          <span><mat-icon>add</mat-icon>{{ createLabel }}: {{ createTerm }}</span>
+        </button>
+      }
       @for (o of filtered; track o.id) {
         <button type="button" class="ss-option" [class.selected]="o.id === value" (click)="choose(o.id)">
           <span>{{ o.label }}</span>
           @if (o.hint) { <span class="ss-hint">{{ o.hint }}</span> }
         </button>
       } @empty {
-        <div class="ss-empty">לא נמצאו תוצאות</div>
+        @if (!createTerm) {
+          <div class="ss-empty">לא נמצאו תוצאות</div>
+        }
       }
     </div>
   </div>

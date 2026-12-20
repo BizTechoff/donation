@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core'
 import { countryEnglishName } from '../../../../../shared/utils/address-language'
 import { remult } from 'remult'
-import { Donor, DonorContact, DonorPlace, DonorEvent, DonorNote, Circle, DonorRelation } from '../../../../../shared/entity'
+import { Donor, DonorContact, DonorPlace, DonorEvent, DonorNote, Circle, Company, DonorRelation } from '../../../../../shared/entity'
 import { DonorReceptionHour } from '../../../../../shared/entity/donor-reception-hour'
 import { DonorController } from '../../../../../shared/controllers/donor.controller'
 import { Place } from '../../../../../shared/entity/place'
@@ -18,6 +18,9 @@ export class DonorDetailsStepComponent implements OnInit {
   @Output() back = new EventEmitter<void>()
   @Output() newDonation = new EventEmitter<Donor>()
   @Output() sectionChange = new EventEmitter<string>()
+  /** התורם אחרי עריכה - כדי שגם שאר המסכים (רשימת התרומות, הטופס) יראו את
+   *  השם והחברה המעודכנים */
+  @Output() donorChange = new EventEmitter<Donor>()
 
   loading = true
   activeSection = 'personal'
@@ -41,6 +44,16 @@ export class DonorDetailsStepComponent implements OnInit {
   circles: Circle[] = []
   relations: DonorRelation[] = []
   receptionHours: DonorReceptionHour[] = []
+  /** החברות הפעילות - לשדה החברה (donor-edit/donor-company-field) */
+  companies: Company[] = []
+
+  /** עריכה (יעקב, סעיפים 4 ו-7) - הטפסים ברכיבי mobile/donor-edit, והשמירה
+   *  במודול המשותף shared/utils/donor-save. כאן רק מה פתוח ועדכון התצוגה */
+  editingNames = false
+  /** הכתובת שבעריכה (DonorPlace.id), או 'new' לכתובת חדשה */
+  editingPlaceId = ''
+  /** הכתובת נשמרה אבל הרענון נכשל - שלא תוצג כתובת ישנה בשקט */
+  addressReloadError = ''
 
   sections = [
     { id: 'personal', label: 'פרטים אישיים', icon: 'person' },
@@ -61,6 +74,10 @@ export class DonorDetailsStepComponent implements OnInit {
 
   selectSection(id: string) {
     this.activeSection = id
+    // טופס עריכה פתוח לא נשאר פתוח בלשונית אחרת
+    this.editingNames = false
+    this.editingPlaceId = ''
+    this.addressReloadError = ''
     this.sectionChange.emit(id)
   }
 
@@ -80,6 +97,7 @@ export class DonorDetailsStepComponent implements OnInit {
       this.notes = data.donorNotes || []
       this.relations = data.donorRelations || []
       this.receptionHours = data.donorReceptionHours || []
+      this.companies = data.companies || []
 
       // Resolve circles from donor.circleIds
       const allCircles = data.circles || []
@@ -88,6 +106,38 @@ export class DonorDetailsStepComponent implements OnInit {
     } finally {
       this.loading = false
     }
+  }
+
+  onNamesSaved(donor: Donor) {
+    this.setDonor(donor)
+    this.editingNames = false
+  }
+
+  /** כתובת נשמרה - טוען מחדש, כדי שהכתובת תגיע עם המדינה והסדר הנכון */
+  async onAddressSaved() {
+    this.editingPlaceId = ''
+    this.addressReloadError = ''
+    try {
+      await this.loadDetails()
+      // הטעינה מחליפה את מופע התורם - גם האב מקבל אותו
+      this.donorChange.emit(this.donor)
+    } catch (err) {
+      console.error('Reload after address save failed:', err)
+      this.addressReloadError = 'הכתובת נשמרה, אבל טעינת הכרטיס מחדש נכשלה. יש לחזור לרשימה ולפתוח שוב.'
+    }
+  }
+
+  onCompanyAdded(e: { donor: Donor, company: Company }) {
+    if (e.company.isActive && !this.companies.some(c => c.id === e.company.id)) {
+      this.companies = [...this.companies, e.company]
+    }
+    this.setDonor(e.donor)
+  }
+
+  /** תורם חדש (מופע חדש) - הרכיבים שמקבלים אותו מתעדכנים, וגם האב */
+  private setDonor(donor: Donor) {
+    this.donor = donor
+    this.donorChange.emit(donor)
   }
 
   /** שם המדינה באנגלית - shared/utils/address-language */
