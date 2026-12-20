@@ -5,6 +5,7 @@ import { DonationFile } from '../shared/entity/file'
 import { Donation } from '../shared/entity/donation'
 import { Donor } from '../shared/entity/donor'
 import { DonorPlace } from '../shared/entity/donor-place'
+import { DonorController } from '../shared/controllers/donor.controller'
 import { doGenerateSignedURL } from './s3'
 import { api } from './api'
 
@@ -21,25 +22,8 @@ interface ActiveDonation {
 
 const activeDonations = new Map<string, ActiveDonation>()
 
-/**
- * בונה את שתי שורות התגית עבור תורם נתון.
- * line1 = שם באנגלית (getNameForTag) - עם fallback לעברית
- * line2 = כתובת ראשית בשורה אחת (getDisplayAddress) - ריק אם אין כתובת
- */
-async function buildTagLines(donor: Donor | undefined | null): Promise<{ tagLine1: string; tagLine2: string }> {
-  if (!donor) return { tagLine1: '', tagLine2: '' }
-  const tagLine1 = donor.getNameForTag()
-  let tagLine2 = ''
-  try {
-    const primaryPlace = await DonorPlace.getPrimaryForDonor(donor.id)
-    if (primaryPlace?.place) {
-      tagLine2 = primaryPlace.place.getDisplayAddress() || ''
-    }
-  } catch (err) {
-    console.warn('[scan-api] buildTagLines - failed to load address for donor', donor.id, err)
-  }
-  return { tagLine1, tagLine2 }
-}
+// שתי שורות התגית - הבנייה עברה ל-DonorController.buildTagLines, המקום האחד
+// לסורק ולמובייל (יעקב, סעיף 6)
 
 // ── Multer config (memory storage for S3 relay) ──────────────────
 const upload = multer({
@@ -156,7 +140,7 @@ scanRouter.post('/register-active', api.withRemult, async (req: Request, res: Re
       const donor = await remult.repo(Donor).findId(donation.donorId)
       if (donor) {
         donorName = `${donor.firstName || ''} ${donor.lastName || ''}`.trim()
-        const lines = await buildTagLines(donor)
+        const lines = await DonorController.buildTagLines(donor)
         tagLine1 = lines.tagLine1
         tagLine2 = lines.tagLine2
       }

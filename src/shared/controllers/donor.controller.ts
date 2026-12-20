@@ -19,6 +19,7 @@ import { Place } from '../entity/place';
 import { User } from '../entity/user';
 import { ContactPerson } from '../entity/contact-person';
 import { ExportLookups, LookupItem } from '../type/lookup.type';
+import { DonorTagLines } from '../type/donor-tag-lines.type';
 import { buildOrderBy } from '../utils/table-query'
 
 export interface DonorDetailsData {
@@ -245,6 +246,32 @@ export class DonorController {
       limit: 1
     })
     return String((rows[0] as any)?.[englishField] || '').trim()
+  }
+
+  /**
+   * שורות התווית על תמונת צ'ק/שובר (יעקב, סעיף 6) - המקום האחד שבונה אותן,
+   * גם לסורק במחשב (server/scan-api) וגם למובייל (getTagLines). רץ בשרת.
+   */
+  static async buildTagLines(donor: Donor | undefined | null): Promise<DonorTagLines> {
+    if (!donor) return { tagLine1: '', tagLine2: '' }
+    const tagLine1 = donor.getNameForTag()
+    let tagLine2 = ''
+    try {
+      const primaryPlace = await DonorPlace.getPrimaryForDonor(donor.id)
+      if (primaryPlace?.place) {
+        tagLine2 = primaryPlace.place.getDisplayAddress() || ''
+      }
+    } catch (err) {
+      console.warn('[donor] buildTagLines - failed to load address for donor', donor.id, err)
+    }
+    return { tagLine1, tagLine2 }
+  }
+
+  /** שורות התווית לתורם - למובייל, שמטביע אותן בתמונה לפני ההעלאה */
+  @BackendMethod({ allowed: Allow.authenticated })
+  static async getTagLines(donorId: string): Promise<DonorTagLines> {
+    const donor = donorId ? await remult.repo(Donor).findId(donorId) : null
+    return await DonorController.buildTagLines(donor)
   }
 
   @BackendMethod({ allowed: Allow.authenticated })

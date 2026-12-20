@@ -7,6 +7,7 @@ import { DonorPhoneDisplay } from '../../shared/utils/phone-utils';
 import { DonorPhoneController } from '../../shared/controllers/donor-phone.controller';
 import { GlobalFilters, GlobalFilterService } from './global-filter.service';
 import { formatPhoneForDisplay } from '../../shared/utils/phone-format';
+import { DonorTagLines } from '../../shared/type/donor-tag-lines.type';
 
 @Injectable({
   providedIn: 'root'
@@ -119,6 +120,11 @@ export class DonorService {
 
     // Build maps
     return this.buildMaps(allPlaces, allContacts, allBirthEvents, allDonations, phones);
+  }
+
+  /** שורות התווית על תמונת צ'ק/שובר (DonorController.getTagLines) */
+  async getTagLines(donorId: string): Promise<DonorTagLines> {
+    return await DonorController.getTagLines(donorId);
   }
 
   /**

@@ -3,6 +3,8 @@
  * מקום אחד - מכתבים, דוחות וכל מה שמוריד קובץ שנוצר בשרת.
  */
 
+import { ImageService } from '../services/image.service'
+
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
 
 /** "data:<mime>;base64,<data>" -> Blob. mime ברירת מחדל - מתוך ה-URL עצמו. */
@@ -34,27 +36,6 @@ export function downloadBlob(blob: Blob, fileName: string): void {
  * סלולרי חלש. לא תמונה, כבר קטנה, או כל תקלה - מחזיר את הקובץ המקורי.
  */
 export async function shrinkImage(file: File, maxSide = 1600, quality = 0.85): Promise<File> {
-  if (!file.type.startsWith('image/') || file.type === 'image/gif') return file
-  const url = URL.createObjectURL(file)
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const el = new Image()
-      el.onload = () => resolve(el)
-      el.onerror = reject
-      el.src = url
-    })
-    const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight))
-    const canvas = document.createElement('canvas')
-    canvas.width = Math.round(img.naturalWidth * scale)
-    canvas.height = Math.round(img.naturalHeight * scale)
-    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
-    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
-    if (!blob || blob.size >= file.size) return file
-    const name = file.name.replace(/\.[^.]+$/, '') + '.jpg'
-    return new File([blob], name, { type: 'image/jpeg' })
-  } catch {
-    return file
-  } finally {
-    URL.revokeObjectURL(url)
-  }
+  // הקוד עצמו ב-ImageService - מקום אחד להקטנה, לחיתוך ולתווית
+  return new ImageService().prepareForUpload(file, { maxSide, quality })
 }
